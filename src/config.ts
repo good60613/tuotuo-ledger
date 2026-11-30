@@ -384,8 +384,10 @@ export const CLOUD = {
   /** 只要這一個權限：App 專用隱藏區（看不到使用者雲端裡的其他檔案） */
   scope: 'https://www.googleapis.com/auth/drive.appdata',
   fileName: 'tuotuo-backup.json',
-  /** 改完資料後等這麼久才上傳（連續記好幾筆只傳一次） */
-  uploadDelayMs: 4000,
+  /** 改完資料後，這麼久都沒有新變動才上傳（連續記好幾筆只傳一次）；切出 App 時不等，馬上傳 */
+  uploadDelayMs: 90_000,
+  /** 3.5.1 雲端最多留幾份備份（超過就刪最舊的） */
+  keepCount: 7,
   /** 超過這麼多天沒備份：提示條換成顯眼的顏色 */
   staleDays: 3,
   /** 授權快過期前這麼久就當作過期（避免傳到一半失效） */

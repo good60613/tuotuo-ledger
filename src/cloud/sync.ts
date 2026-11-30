@@ -2,7 +2,8 @@
 //
 // 規則（PK 2026-11-26 定案）：
 // - 存在使用者自己的 Google 雲端「App 專用隱藏區」，一個檔案，內容＝完整備份。
-// - 資料一改，等一下（CLOUD.uploadDelayMs）就自動上傳；打開 App、回到前景也會檢查一次。
+// - 資料一改，停 CLOUD.uploadDelayMs（90 秒）沒有新變動才自動上傳；切出 App、關掉分頁時有沒傳的就馬上傳。
+//   打開 App、回到前景也會檢查一次。
 // - 雲端那份是「別台裝置」後來傳的（或這支手機第一次連結、資料被清過）→ 一定先問要用哪一份，不自動蓋。
 // - 從雲端拿回來之前，手機上的資料先自動存檔一份（replaceData 會做）。
 // - 授權過期、背景續不上 → 首頁提示條請使用者點一下（只有「有變更還沒備份」時才出現）。
@@ -393,8 +394,24 @@ export async function installCloudSync(): Promise<void> {
   });
   if (wasReady && saved.linked) void sync();
 
+  // 3.5.1 離開時備份：切到背景、關掉分頁時，有還沒備份的變更就馬上傳一次（不等 CLOUD.uploadDelayMs）
+  const flushOnLeave = () => {
+    if (!saved.linked || held || saved.pending <= 0) return;
+    clearTimeout(timer);
+    void sync();
+  };
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && saved.linked) void sync();
+    if (document.visibilityState === 'visible') {
+      if (saved.linked) void sync();
+    } else flushOnLeave();
+  });
+  window.addEventListener('pagehide', flushOnLeave);
+  void import('@capacitor/core').then(async ({ Capacitor }) => {
+    if (!Capacitor.isNativePlatform()) return;
+    const { App } = await import('@capacitor/app');
+    void App.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) flushOnLeave();
+    });
   });
   window.addEventListener('online', () => {
     if (saved.linked) void sync();
