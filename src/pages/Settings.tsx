@@ -203,7 +203,10 @@ export function SettingsPage() {
   const [appVersion, setAppVersion] = useState('');
   useEffect(() => {
     // 3.3 版本號來源改在 src/appVersion.ts（更新檢查共用）
-    getAppVersion().then((v) => setAppVersion(v ? `v${v}` : '網頁版')).catch(() => setAppVersion(''));
+    // 3.5.1 網頁版也顯示版本號（打包時從 build.gradle 帶進來）
+    getAppVersion()
+      .then((v) => setAppVersion(v ? `v${v}` : __APP_VERSION__ ? `網頁版 v${__APP_VERSION__}` : '網頁版'))
+      .catch(() => setAppVersion(''));
   }, []);
 
   // 3.0：別頁要求打開某個畫面（教學、首頁範例提示）

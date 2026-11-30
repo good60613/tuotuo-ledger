@@ -1105,3 +1105,10 @@ html[data-theme="dark"] .cloud-bar.stale { background: #3a2a16; border-color: #b
 .cloud-bar-text { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cloud-bar-count { flex: none; font-size: 12px; color: var(--muted); }
 .cloud-bar-x { flex: none; width: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-left: 1px solid var(--line); background: none; color: var(--muted); }
+
+/* 3.5.1 網頁版：有新版提示（點了重新整理） */
+.web-update-bar {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 10px); transform: translateX(-50%); z-index: 9999;
+  border: 0; border-radius: 999px; padding: 10px 18px; font-size: 14px; font-weight: 700;
+  background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
+}
