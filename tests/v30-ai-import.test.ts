@@ -86,3 +86,17 @@ describe('日期統一、摘要', () => {
     expect(checkImport(d)).toEqual([]);
   });
 });
+
+describe('3.5.1 網頁版只下載一個檔', () => {
+  it('合併檔裡有格式說明和完整的範本，範本可以讀回來', async () => {
+    const { webPack, AI_PROMPT_WEB, WEB_PACK_NAME } = await import('../src/data/aiImport');
+    const { exportJson, readBackup } = await import('../src/data/backup');
+    const tpl = exportJson(templateData(sampleData()), 'full');
+    const pack = webPack(formatDoc(), tpl);
+    expect(pack.startsWith(formatDoc())).toBe(true);
+    // 格式說明裡本來就有範例 JSON，範本是最後一段
+    const json = pack.slice(pack.lastIndexOf('```json\n') + 8, pack.lastIndexOf('\n```'));
+    expect(readBackup(json)).toEqual(readBackup(tpl));
+    expect(AI_PROMPT_WEB).toContain(WEB_PACK_NAME);
+  });
+});

@@ -391,6 +391,14 @@ export const ARTICLES: { id: string; title: string; summary: string; body: () =>
           </li>
           <li>AI 做好 .json 檔後，存到手機，按上面「匯出與匯入」裡的〔匯入備份〕。</li>
         </ol>
+        <h4>用網頁版（iPhone、電腦）</h4>
+        <ol>
+          <li>按〔交給我的 AI〕：會下載一個「拖拖記帳-搬家說明.md」，提示詞也會自動複製。</li>
+          <li>打開 AI 的 App 或網站，開新對話，把「舊 App 匯出的檔案」和「拖拖記帳-搬家說明.md」一起附上，再貼上提示詞送出。</li>
+          <li>一次附好幾個檔：iPhone 在選檔畫面右上角按「選取」，逐一勾選；電腦按住 Ctrl（Mac 是 ⌘）一個一個點。</li>
+          <li>iPhone 下載的檔案在「檔案」App →「下載項目」。</li>
+          <li>AI 做好 .json 檔後下載下來，回到拖拖記帳按〔匯入備份〕選它。</li>
+        </ol>
         <h4>匯入前的檢查</h4>
         <ul>
           <li>App 會先檢查檔案。有錯會列出來，可按〔複製錯誤〕貼回給 AI 請它修正。</li>

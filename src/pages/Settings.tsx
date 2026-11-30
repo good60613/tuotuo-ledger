@@ -4,12 +4,12 @@ import type { ComponentChildren } from 'preact';
 import type { Settings } from '../data/types';
 import { fontById, DEFAULT_APP_FONT } from '../fonts';
 import { FontPicker, confirmAndDownload } from '../components/FontPicker';
-import { checkImport, importSummary, normalizeImport, AI_PROMPT } from '../data/aiImport';
-import { copyText, shareToAi } from '../aiShare';
+import { checkImport, importSummary, normalizeImport } from '../data/aiImport';
+import { copyText, shareToAi, aiPrompt } from '../aiShare';
 import { scrollInPage } from '../scrollInPage';
 import { HelpPage } from '../components/HelpPage';
 import { requestNotifPermission, isNative, setAppIcon } from '../widget';
-import { tapSync, pullFromCloud, unlink } from '../cloud/sync';
+import { tapSync, pullFromCloud, unlink, deleteCloudBackups } from '../cloud/sync';
 import { RecurringPanel } from './RecurringSettings';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { COINS, coinLabel, type CoinId } from '../coins';
@@ -86,8 +86,14 @@ function CloudPanel({ cloud }: { cloud: CloudStatus }) {
             <button class="btn" disabled={cloud.phase === 'syncing'} onClick={() => void tapSync()}>立刻備份</button>
             <button class="btn secondary" disabled={cloud.phase === 'syncing'} onClick={() => void pullFromCloud()}>從雲端拿回來</button>
           </div>
-          <div class="btn-row">
-            <button class="btn secondary" onClick={() => void unlink()}>中斷連結</button>
+          {/* 3.5.1 中斷連結改成不顯眼的小字；刪除雲端備份藏在〔進階〕裡 */}
+          <div class="cloud-extra">
+            <button class="link-btn quiet" onClick={() => void unlink()}>中斷連結</button>
+            <details class="cloud-adv">
+              <summary>進階</summary>
+              <p class="muted small">刪除後雲端上保留的每一份備份都會不見，無法復原。</p>
+              <button class="link-btn danger-link" onClick={() => void deleteCloudBackups()}>刪除雲端備份…</button>
+            </details>
           </div>
         </>
       )}
@@ -197,7 +203,10 @@ export function SettingsPage() {
   const [appVersion, setAppVersion] = useState('');
   useEffect(() => {
     // 3.3 版本號來源改在 src/appVersion.ts（更新檢查共用）
-    getAppVersion().then((v) => setAppVersion(v ? `v${v}` : '網頁版')).catch(() => setAppVersion(''));
+    // 3.5.1 網頁版也顯示版本號（打包時從 build.gradle 帶進來）
+    getAppVersion()
+      .then((v) => setAppVersion(v ? `v${v}` : __APP_VERSION__ ? `網頁版 v${__APP_VERSION__}` : '網頁版'))
+      .catch(() => setAppVersion(''));
   }, []);
 
   // 3.0：別頁要求打開某個畫面（教學、首頁範例提示）
@@ -799,7 +808,7 @@ export function SettingsPage() {
             >
               交給我的 AI
             </button>
-            <button class="link-btn small" onClick={async () => showToast((await copyText(AI_PROMPT)) ? '提示詞已複製' : '複製失敗')}>
+            <button class="link-btn small" onClick={async () => showToast((await copyText(aiPrompt())) ? '提示詞已複製' : '複製失敗')}>
               只複製提示詞
             </button>
           </li>

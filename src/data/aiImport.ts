@@ -9,17 +9,37 @@ import { BACKUP_FILE_VERSION } from './backup';
 import { allBalances, spendableTotal } from './calc';
 import { money } from '../format';
 
-export const AI_PROMPT = `我要把記帳資料從舊的記帳 App 搬到「拖拖記帳」。
+const PROMPT_HEAD = `我要把記帳資料從舊的記帳 App 搬到「拖拖記帳」。
 我附上了：
 1. 舊 App 匯出的檔案
-2.「拖拖記帳-格式說明.md」：拖拖記帳備份檔的格式規則
-3.「拖拖記帳-範本.json」：拖拖記帳的範本檔（裡面有我目前的分類和設定）
-
+`;
+const PROMPT_TAIL = `
 請照「格式說明」把舊資料轉成一個拖拖記帳的完整備份檔（.json），要求：
 - 每個帳戶最後的餘額，要跟舊 App 現在顯示的餘額一樣（格式說明第 4 點有算法）
 - 舊資料裡看不懂、或不知道該怎麼對應的地方，先列出來問我，不要自己猜
 - 做好後給我可以下載的 .json 檔，並列出：每個帳戶的最後餘額、總共幾筆紀錄、最早和最晚的日期，讓我核對
 - 如果我之後貼給你錯誤訊息，請照訊息修正後重新給我檔案`;
+
+/** APK：分享出去的是「格式說明」「範本」兩個檔 */
+export const AI_PROMPT =
+  PROMPT_HEAD +
+  `2.「拖拖記帳-格式說明.md」：拖拖記帳備份檔的格式規則
+3.「拖拖記帳-範本.json」：拖拖記帳的範本檔（裡面有我目前的分類和設定）
+` +
+  PROMPT_TAIL;
+
+/** 3.5.1 網頁版：網頁一次下載兩個檔會被瀏覽器擋（iPhone 特別嚴），所以格式說明和範本合成一個檔 */
+export const WEB_PACK_NAME = '拖拖記帳-搬家說明.md';
+export const AI_PROMPT_WEB =
+  PROMPT_HEAD +
+  `2.「${WEB_PACK_NAME}」：前面是拖拖記帳備份檔的格式規則（下面稱「格式說明」），最後附上範本（裡面有我目前的分類和設定，就是格式說明裡講的「拖拖記帳-範本.json」）
+` +
+  PROMPT_TAIL;
+
+/** 3.5.1 網頁版：格式說明＋範本合成一個檔 */
+export function webPack(doc: string, templateJson: string): string {
+  return `${doc}\n\n---\n\n# 附錄：拖拖記帳-範本.json\n\n格式說明裡講的「拖拖記帳-範本.json」就是下面這段 JSON。\n\n\`\`\`json\n${templateJson}\n\`\`\`\n`;
+}
 
 const COLOR_KEYS = CATEGORY_COLORS.map((c) => `${c.key}（${c.label}）`).join('、');
 

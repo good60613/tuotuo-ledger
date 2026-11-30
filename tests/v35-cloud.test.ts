@@ -1,7 +1,7 @@
 // 3.5 雲端備份：判斷規則、提示條、跟 Google 雲端溝通的格式
 import { afterEach, describe, expect, it } from 'vitest';
-import { decide, barState } from '../src/cloud/sync';
-import { findBackup, uploadBackup, setFetch, AuthError, OfflineError, type RemoteMeta } from '../src/cloud/drive';
+import { decide, barState, oldOnes, deviceName } from '../src/cloud/sync';
+import { findBackup, listBackups, uploadBackup, setFetch, AuthError, OfflineError, type RemoteMeta } from '../src/cloud/drive';
 import type { CloudStatus } from '../src/store';
 import { exportJson, readBackup } from '../src/data/backup';
 import { sampleData } from '../src/data/seed';
@@ -95,5 +95,41 @@ describe('跟 Google 雲端溝通', () => {
       throw new TypeError('Failed to fetch');
     }) as typeof fetch);
     await expect(findBackup('tok')).rejects.toBeInstanceOf(OfflineError);
+  });
+});
+
+describe('3.5.1 雲端保留多份', () => {
+  afterEach(() => setFetch((...a) => fetch(...a)));
+  const m = (id: string): RemoteMeta => ({ id, modifiedTime: id, props: {} });
+
+  it('列出全部備份（新的在前），最新那份就是第一份', async () => {
+    let url = '';
+    setFetch((async (u: string) => {
+      url = u;
+      return new Response(JSON.stringify({ files: [{ id: 'b', modifiedTime: '2' }, { id: 'a', modifiedTime: '1' }] }), { status: 200 });
+    }) as typeof fetch);
+    const all = await listBackups('tok');
+    expect(url).toContain('orderBy=modifiedTime%20desc');
+    expect(all.map((r) => r.id)).toEqual(['b', 'a']);
+    expect((await findBackup('tok'))?.id).toBe('b');
+  });
+
+  it('留最新 7 份，多的刪掉；剛傳的那份一定不刪', () => {
+    const all = ['9', '8', '7', '6', '5', '4', '3', '2', '1'].map(m);
+    expect(oldOnes(all).map((r) => r.id)).toEqual(['2', '1']);
+    expect(oldOnes(all.slice(0, 7))).toEqual([]);
+    expect(oldOnes(all, '1').map((r) => r.id)).toEqual(['2']);
+  });
+
+  it('3.5 舊版留下的那份（沒有裝置名稱）也列得出來', async () => {
+    setFetch((async () => new Response(JSON.stringify({ files: [{ id: 'old', modifiedTime: 't', appProperties: { deviceId: 'x', txCount: '3' } }] }), { status: 200 })) as typeof fetch);
+    expect(await listBackups('tok')).toEqual([{ id: 'old', modifiedTime: 't', props: { deviceId: 'x', txCount: '3' } }]);
+  });
+
+  it('裝置名稱', () => {
+    expect(deviceName('', true)).toBe('Android 手機 App');
+    expect(deviceName('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', false)).toBe('iPhone（網頁）');
+    expect(deviceName('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', false)).toBe('Windows 電腦（網頁）');
+    expect(deviceName('Mozilla/5.0 (Linux; Android 14)', false)).toBe('Android（網頁）');
   });
 });
