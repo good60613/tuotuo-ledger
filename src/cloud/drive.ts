@@ -11,6 +11,8 @@ export interface RemoteProps {
   exportedAt?: string;
   txCount?: string;
   deviceId?: string;
+  /** 3.5.1 起：哪種裝置傳的（給人看的名字） */
+  deviceName?: string;
 }
 export interface RemoteMeta {
   id: string;
