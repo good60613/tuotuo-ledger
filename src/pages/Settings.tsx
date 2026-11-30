@@ -9,7 +9,7 @@ import { copyText, shareToAi } from '../aiShare';
 import { scrollInPage } from '../scrollInPage';
 import { HelpPage } from '../components/HelpPage';
 import { requestNotifPermission, isNative, setAppIcon } from '../widget';
-import { tapSync, pullFromCloud, unlink } from '../cloud/sync';
+import { tapSync, pullFromCloud, unlink, deleteCloudBackups } from '../cloud/sync';
 import { RecurringPanel } from './RecurringSettings';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { COINS, coinLabel, type CoinId } from '../coins';
@@ -86,8 +86,14 @@ function CloudPanel({ cloud }: { cloud: CloudStatus }) {
             <button class="btn" disabled={cloud.phase === 'syncing'} onClick={() => void tapSync()}>立刻備份</button>
             <button class="btn secondary" disabled={cloud.phase === 'syncing'} onClick={() => void pullFromCloud()}>從雲端拿回來</button>
           </div>
-          <div class="btn-row">
-            <button class="btn secondary" onClick={() => void unlink()}>中斷連結</button>
+          {/* 3.5.1 中斷連結改成不顯眼的小字；刪除雲端備份藏在〔進階〕裡 */}
+          <div class="cloud-extra">
+            <button class="link-btn quiet" onClick={() => void unlink()}>中斷連結</button>
+            <details class="cloud-adv">
+              <summary>進階</summary>
+              <p class="muted small">刪除後雲端上保留的每一份備份都會不見，無法復原。</p>
+              <button class="link-btn danger-link" onClick={() => void deleteCloudBackups()}>刪除雲端備份…</button>
+            </details>
           </div>
         </>
       )}

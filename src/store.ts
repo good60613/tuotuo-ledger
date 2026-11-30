@@ -93,6 +93,8 @@ export interface Dialog {
   title: string;
   body?: string;
   buttons: DialogButton[];
+  /** 3.5.1 要先打這幾個字，紅色按鈕才按得下去（刪除雲端備份用） */
+  confirmText?: string;
   resolve: (v: string | null) => void;
 }
 
@@ -285,8 +287,8 @@ export const hideToast = () => {
 };
 
 /** 跳出選擇視窗，回傳按下的按鈕 value；按背景關閉回傳 null */
-export function ask(title: string, body: string | undefined, buttons: DialogButton[]): Promise<string | null> {
-  return new Promise((resolve) => setState({ dialog: { title, body, buttons, resolve } }));
+export function ask(title: string, body: string | undefined, buttons: DialogButton[], confirmText?: string): Promise<string | null> {
+  return new Promise((resolve) => setState({ dialog: { title, body, buttons, confirmText, resolve } }));
 }
 export async function confirmDanger(title: string, body: string, okLabel = '刪除'): Promise<boolean> {
   const v = await ask(title, body, [

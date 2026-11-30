@@ -213,6 +213,15 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 .dialog-btns { display: flex; gap: 10px; }
 .dialog-btns .btn { flex: 1; }
 .dialog-btns.vertical { flex-direction: column; }
+/* 3.5.1 要打字確認的輸入框（刪除雲端備份） */
+.dialog-confirm-input { width: 100%; box-sizing: border-box; margin: 0 0 14px; padding: 10px 12px; font-size: 16px; border: 1px solid var(--line, #ccc); border-radius: 10px; background: transparent; color: inherit; }
+/* 3.5.1 雲端備份卡片：中斷連結（灰色小字）與進階 */
+.cloud-extra { margin-top: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.link-btn.quiet { color: var(--muted); font-size: 13px; }
+.cloud-adv summary { color: var(--muted); font-size: 13px; cursor: pointer; }
+.cloud-adv[open] { padding-top: 2px; }
+.cloud-adv p { margin: 6px 0; }
+.link-btn.danger-link { color: var(--expense); font-size: 13px; }
 .btn.primary { background: var(--accent); color: var(--on-accent); }
 .btn.block { width: 100%; margin-top: 8px; }
 .icon-btn { border: 0; background: none; font-size: 20px; padding: 8px 10px; border-radius: 10px; min-width: 40px; min-height: 40px; }

@@ -57,13 +57,17 @@ const toMeta = (j: { id: string; modifiedTime: string; appProperties?: RemotePro
   props: j.appProperties ?? {},
 });
 
-/** 找雲端上的備份檔；沒有＝null。萬一有好幾份（極少見），用最新的那份 */
-export async function findBackup(token: string): Promise<RemoteMeta | null> {
+/** 3.5.1 雲端上所有備份，新的在前（3.5 只有一份；3.5.1 起每次另存一份，最多留 CLOUD.keepCount 份） */
+export async function listBackups(token: string): Promise<RemoteMeta[]> {
   const q = encodeURIComponent(`name='${CLOUD.fileName}' and trashed=false`);
-  const r = await call(token, `${API}?spaces=appDataFolder&q=${q}&orderBy=modifiedTime%20desc&pageSize=5&fields=files(${FIELDS})`);
+  const r = await call(token, `${API}?spaces=appDataFolder&q=${q}&orderBy=modifiedTime%20desc&pageSize=50&fields=files(${FIELDS})`);
   const j = (await r.json()) as { files?: { id: string; modifiedTime: string; appProperties?: RemoteProps }[] };
-  const f = j.files?.[0];
-  return f ? toMeta(f) : null;
+  return (j.files ?? []).map(toMeta);
+}
+
+/** 找雲端上最新的那份備份；沒有＝null */
+export async function findBackup(token: string): Promise<RemoteMeta | null> {
+  return (await listBackups(token))[0] ?? null;
 }
 
 export async function downloadBackup(token: string, id: string): Promise<string> {
@@ -93,7 +97,7 @@ export async function uploadBackup(token: string, text: string, props: RemotePro
   return toMeta(await r.json());
 }
 
-/** 刪掉雲端那份（中斷連結時使用者選「一起刪除」） */
+/** 刪掉雲端的一份備份 */
 export async function deleteBackup(token: string, id: string): Promise<void> {
   await call(token, `${API}/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

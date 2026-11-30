@@ -11,7 +11,7 @@
 import { getState, setState, subscribeState, replaceData, ask, confirmDanger, showToast, type CloudStatus } from '../store';
 import { exportJson, readBackup } from '../data/backup';
 import { CLOUD } from '../config';
-import { AuthError, OfflineError, findBackup, downloadBackup, uploadBackup, deleteBackup, revokeToken, type RemoteMeta } from './drive';
+import { AuthError, OfflineError, findBackup, listBackups, downloadBackup, uploadBackup, deleteBackup, revokeToken, type RemoteMeta } from './drive';
 import { tokenProvider, cloudAvailable, CancelledError } from './auth';
 
 const KEY = 'tt-cloud';
@@ -301,28 +301,9 @@ export async function pullFromCloud(): Promise<void> {
   }
 }
 
-/** 設定頁「中斷連結」：可選要不要把雲端那份一起刪掉（永久刪除，要再確認） */
-export async function unlink(): Promise<void> {
-  const v = await ask('中斷 Google 雲端連結？', '這支手機上的資料不會刪除，只是之後不再自動備份。\n雲端那份備份要怎麼處理？', [
-    { label: '留著雲端那份', value: 'keep', style: 'primary' },
-    { label: '雲端那份也刪除', value: 'delete', style: 'danger' },
-    { label: '取消', value: 'no', style: 'secondary' },
-  ]);
-  if (v !== 'keep' && v !== 'delete') return;
+/** 本機這邊的連結狀態清掉（雲端的備份不動） */
+async function disconnect(token: string | null) {
   const prov = tokenProvider();
-  let token = prov.peek();
-  if (v === 'delete') {
-    if (!(await confirmDanger('真的要刪除雲端那份？', '雲端的備份刪除後無法復原。這支手機上的資料不受影響。', '確定刪除'))) return;
-    try {
-      // 前面跳過確認視窗，已經不是點擊當下：網頁版授權過期的話視窗可能被擋，會提示再點一次
-      token = token ?? (await prov.silent()) ?? (await prov.interactive());
-      const remote = await findBackup(token);
-      if (remote) await deleteBackup(token, remote.id);
-    } catch (e) {
-      if (!(e instanceof CancelledError)) showToast(`刪不了雲端那份：${e instanceof OfflineError ? '沒有網路' : e instanceof Error ? e.message : '請再試一次'}（連結先不中斷）`);
-      return;
-    }
-  }
   if (token) await revokeToken(token);
   prov.forget();
   clearTimeout(timer);
@@ -330,7 +311,43 @@ export async function unlink(): Promise<void> {
   saved = { ...saved, linked: false, lastBackupAt: null, lastRemoteModified: null, pending: 0 };
   persist();
   publish({ phase: 'idle', message: undefined, dismissed: false });
-  showToast(v === 'delete' ? '已中斷連結，雲端那份已刪除' : '已中斷連結');
+}
+
+/** 3.5.1 設定頁「中斷連結」（灰色小字）：只中斷，雲端備份一律保留 */
+export async function unlink(): Promise<void> {
+  const v = await ask('中斷 Google 雲端連結？', '之後不再自動備份。\n這支手機的資料不會刪，雲端的備份也會留著，之後重新連結還拿得回來。', [
+    { label: '中斷連結（保留雲端備份）', value: 'keep', style: 'primary' },
+    { label: '取消', value: 'no', style: 'secondary' },
+  ]);
+  if (v !== 'keep') return;
+  await disconnect(tokenProvider().peek());
+  showToast('已中斷連結，雲端備份還留著');
+}
+
+/** 3.5.1 設定頁雲端備份〔進階〕裡的「刪除雲端備份」：全部刪掉並中斷連結，要打字確認 */
+export async function deleteCloudBackups(): Promise<void> {
+  const v = await ask(
+    '刪除全部雲端備份？',
+    '雲端上保留的每一份備份都會刪掉，刪除後無法復原，並且會中斷連結。\n這支手機上的資料不受影響。\n\n確定的話請在下面輸入「刪除」。',
+    [
+      { label: '取消', value: 'no', style: 'secondary' },
+      { label: '刪除全部雲端備份', value: 'delete', style: 'danger' },
+    ],
+    '刪除',
+  );
+  if (v !== 'delete') return;
+  const prov = tokenProvider();
+  let token: string;
+  try {
+    // 前面跳過確認視窗，已經不是點擊當下：網頁版授權過期的話視窗可能被擋，會提示再點一次
+    token = prov.peek() ?? (await prov.silent()) ?? (await prov.interactive());
+    for (const r of await listBackups(token)) await deleteBackup(token, r.id);
+  } catch (e) {
+    if (!(e instanceof CancelledError)) showToast(`刪不了雲端備份：${e instanceof OfflineError ? '沒有網路' : e instanceof Error ? e.message : '請再試一次'}（連結先不中斷）`);
+    return;
+  }
+  await disconnect(token);
+  showToast('雲端備份已全部刪除，並已中斷連結');
 }
 
 /** 首頁提示條的叉叉：這次先不提醒 */
