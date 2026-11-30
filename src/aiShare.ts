@@ -1,10 +1,17 @@
 // 3.0 從其他軟體匯入：把「舊檔案＋格式說明＋範本＋提示詞」一起交給使用者的 AI。
 // APK：存到暫存資料夾，跳出 Android 分享選單（選 ChatGPT、Gemini、Claude…）。
-// 網頁版：下載格式說明與範本（舊檔案本來就在使用者手上）。
+// 網頁版：下載一個「搬家說明」檔（格式說明＋範本合在一起；3.5.1 起，一次下載兩個檔會被瀏覽器擋）。
+//   舊檔案本來就在使用者手上，在 AI App 裡一起附上即可。
 // 有些 AI App 收檔案時不收文字，所以提示詞一律先複製到剪貼簿。
-import { AI_PROMPT, formatDoc, templateData } from './data/aiImport';
+import { Capacitor } from '@capacitor/core';
+import { AI_PROMPT, AI_PROMPT_WEB, WEB_PACK_NAME, formatDoc, templateData, webPack } from './data/aiImport';
 import { exportJson, downloadText } from './data/backup';
 import type { AppData } from './data/types';
+
+/** 3.5.1 依 APK／網頁版給對應的提示詞（網頁版只附一個合併檔）。要同步：iPhone 複製前不能先 await */
+export function aiPrompt(): string {
+  return Capacitor.isNativePlatform() ? AI_PROMPT : AI_PROMPT_WEB;
+}
 
 const DOC_NAME = '拖拖記帳-格式說明.md';
 const TEMPLATE_NAME = '拖拖記帳-範本.json';
@@ -40,14 +47,14 @@ const toBase64 = (blob: Blob) =>
  * oldFiles 可以是空的（使用者打算在 AI 那邊自己附檔）。
  */
 export async function shareToAi(data: AppData, oldFiles: File[]): Promise<string | null> {
-  const copied = await copyText(AI_PROMPT);
+  const native = Capacitor.isNativePlatform();
+  const copied = await copyText(aiPrompt());
   const doc = formatDoc();
   const tpl = exportJson(templateData(data), 'full');
-  const { Capacitor } = await import('@capacitor/core');
-  if (!Capacitor.isNativePlatform()) {
-    downloadText(DOC_NAME, doc);
-    downloadText(TEMPLATE_NAME, tpl);
-    return copied ? '已下載格式說明與範本，提示詞已複製' : '已下載格式說明與範本';
+  if (!native) {
+    // 3.5.1 只下載一個檔：網頁一次下載兩個檔會被瀏覽器擋
+    downloadText(WEB_PACK_NAME, webPack(doc, tpl));
+    return copied ? `已下載「${WEB_PACK_NAME}」，提示詞已複製` : `已下載「${WEB_PACK_NAME}」`;
   }
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
   const { Share } = await import('@capacitor/share');

@@ -4,8 +4,8 @@ import type { ComponentChildren } from 'preact';
 import type { Settings } from '../data/types';
 import { fontById, DEFAULT_APP_FONT } from '../fonts';
 import { FontPicker, confirmAndDownload } from '../components/FontPicker';
-import { checkImport, importSummary, normalizeImport, AI_PROMPT } from '../data/aiImport';
-import { copyText, shareToAi } from '../aiShare';
+import { checkImport, importSummary, normalizeImport } from '../data/aiImport';
+import { copyText, shareToAi, aiPrompt } from '../aiShare';
 import { scrollInPage } from '../scrollInPage';
 import { HelpPage } from '../components/HelpPage';
 import { requestNotifPermission, isNative, setAppIcon } from '../widget';
@@ -805,7 +805,7 @@ export function SettingsPage() {
             >
               交給我的 AI
             </button>
-            <button class="link-btn small" onClick={async () => showToast((await copyText(AI_PROMPT)) ? '提示詞已複製' : '複製失敗')}>
+            <button class="link-btn small" onClick={async () => showToast((await copyText(aiPrompt())) ? '提示詞已複製' : '複製失敗')}>
               只複製提示詞
             </button>
           </li>
