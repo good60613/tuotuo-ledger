@@ -48,7 +48,7 @@ button { font: inherit; color: inherit; }
 .page-pad { padding: 16px; padding-bottom: 96px; }
 .page-title { font-size: 20px; margin: 4px 0 12px; }
 /* 3.6 從別頁點進來時的「‹ 回○○」 */
-.jump-back { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; margin: 0 0 8px; padding: 0 14px 0 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font-size: 13px; font-weight: 700; }
+.jump-back { display: inline-flex; align-self: flex-start; flex: none; align-items: center; gap: 2px;min-height: 36px; margin: 0 0 8px; padding: 0 14px 0 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font-size: 13px; font-weight: 700; }
 
 /* ---------- 底部導覽列 ---------- */
 /* 浮動膠囊（2.1）：高度 --nav-h、左右與離底 --nav-gap（config BOTTOM_BAR）；毛玻璃外觀在檔尾的 .glass */

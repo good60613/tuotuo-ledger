@@ -38,7 +38,7 @@ export function AmountFlash({ flash }: { flash: Flash }) {
       role="status"
       style={{ '--flash-in': `${AMOUNT_FLASH.inMs}ms`, '--flash-out': `${AMOUNT_FLASH.outMs}ms`, '--flash-hold': `${AMOUNT_FLASH.inMs + AMOUNT_FLASH.stayMs}ms` }}
     >
-      {flash.verb} <b class={flash.cls}>{flash.amt}</b>
+      {flash.verb}{flash.amt && <b class={flash.cls}>{flash.amt}</b>}
     </div>
   );
 }

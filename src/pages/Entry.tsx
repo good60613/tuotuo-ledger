@@ -379,7 +379,7 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
 
   /** 3.6 長按 OK：立即記下這一筆並留在記帳頁，接著記下一筆。和短按是同一段存檔程式 */
   const onOkHold = () => {
-    if (!valid || value === null) return showToast(whyNot());
+    if (!valid || value === null) return showFlash({ verb: whyNot(), amt: '', cls: '' }); // 顯示在上方，不擋計算機
     submit(true);
   };
 
