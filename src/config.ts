@@ -319,6 +319,12 @@ export const LONG_OK = { tapMaxMs: 250, holdMs: 500, chargeDelayMs: 100, vibrate
 /** 3.6 記完浮現的金額（記帳頁的小提示、首頁金額卡）：漸入、停留、漸出（毫秒） */
 export const AMOUNT_FLASH = { inMs: 300, stayMs: 900, outMs: 300 } as const;
 
+/**
+ * 3.6 首頁金額區的兩個平均：右上「大」＝今天 0 點那一刻算好的每日額度（當天固定），
+ * 剩餘可用旁的「小」＝即時的平均／日。title 是大的標題（暫定，PK 可改）；miniSuffix 接在小的金額後面。
+ */
+export const DAILY_QUOTA = { title: '今日額度', miniSuffix: '／日', miniPx: 13 } as const;
+
 /** 3.6 圓餅圖：太小的分類至少畫這麼寬（占整圈比例）；所有「撐寬」的小塊加起來最多占 minTotalCap */
 export const DONUT = { minRatio: 0.012, minTotalCap: 0.5, separator: 0.8, fadeA: 0.8, fadeB: 0.45 };
 

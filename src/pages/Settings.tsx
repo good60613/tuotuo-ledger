@@ -575,7 +575,7 @@ export function SettingsPage() {
                 ))}
               </div>
             </div>
-            <Row label="首頁平均／日" note="剩餘可用 ÷ 離結算日天數">
+            <Row label="首頁平均／日與今日額度" note="剩餘可用 ÷ 離結算日天數。旁邊小字是即時的；右上「今日額度」是今天一早算好、整天固定">
               <OnOff on={dailyAvgOn(d.settings)} onChange={(on) => setSetting({ dailyAvg: on })} />
             </Row>
             <div class="setting-row">

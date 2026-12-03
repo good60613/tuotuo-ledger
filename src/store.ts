@@ -396,6 +396,17 @@ export function runRecurring(now: Date = new Date()) {
   if (msg) showToast(msg);
 }
 
+/** 3.6 App 一直開著跨過 0 點：馬上補跑自動記帳並重畫 */
+function armMidnight() {
+  const n = new Date();
+  const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 1);
+  setTimeout(() => {
+    runRecurring();
+    setState({});
+    armMidnight();
+  }, next.getTime() - n.getTime());
+}
+
 /** 每天第一次開啟（含 App 一直開著跨日後回到前景）留一份 */
 function dailySnapshot() {
   if (state.blocked || !state.ready) return;
@@ -413,8 +424,10 @@ function startRunning() {
       if (document.visibilityState !== 'visible') return;
       dailySnapshot();
       runRecurring();
+      setState({}); // 3.6 可能跨日了：畫面重算（今日、今日額度）
     });
     setInterval(runRecurring, RECURRING_CHECK_MS);
+    armMidnight();
   }
 }
 

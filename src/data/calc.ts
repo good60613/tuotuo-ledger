@@ -449,6 +449,34 @@ export function dailyAllowance(spendable: number, now: Date, settleDay: number):
   return Math.round(spendable / daysToSettle(now, settleDay));
 }
 
+/**
+ * 3.6 回推「今天 0 點那一刻」的資料（不另外存快照）：
+ * - 今天 0 點之後才建立的紀錄、定期扣款項目拿掉；
+ * - 今天才付掉的預算、今天才還掉的先欠，回到未付／未還；
+ * - App 自己記的定期扣款（扣款日是前一天以前，打開時才補記）保留：它跟預留相抵，不算今天的變動。
+ * 限制：今天「刪掉或改掉」以前的紀錄沒辦法回推，今日額度會跟著變。
+ */
+export function morningData(data: AppData, now: Date = new Date()): AppData {
+  const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const addedToday = (createdAt: string) => Date.parse(createdAt) > cutoff;
+  const gone = new Set(data.transactions.filter((t) => !t.recurringId && addedToday(t.createdAt)).map((t) => t.id));
+  const transactions = data.transactions
+    .filter((t) => !gone.has(t.id))
+    .map((t): Transaction => {
+      if (t.budget && t.budgetPaidTxId && gone.has(t.budgetPaidTxId)) return { ...t, budgetStatus: 'pending', budgetPaidTxId: undefined };
+      if (t.type === 'owed' && t.owedPaidTxId && gone.has(t.owedPaidTxId)) return { ...t, owedStatus: 'pending', owedPaidTxId: undefined };
+      return t;
+    });
+  const recurring = data.recurring.filter((r) => !addedToday(r.createdAt));
+  return { ...data, transactions, recurring };
+}
+
+/** 3.6 今日額度：今天 0 點的剩餘可用，套「平均／日」同一套規則 */
+export function todayQuota(data: AppData, now: Date = new Date()): number {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return dailyAllowance(spendableTotal(morningData(data, now), start), start, data.settings.settleDay);
+}
+
 /** 某一期的每一天（dayKey 陣列），日曆、曲線用 */
 export function periodDays(key: string, settleDay: number): string[] {
   const { start, end } = periodRange(key, settleDay);

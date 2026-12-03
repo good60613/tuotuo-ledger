@@ -1,6 +1,6 @@
 import { useLayoutEffect, useEffect, useRef, useState } from 'preact/hooks';
 import { useAppState, setState, openOverlay, showToast, jumpPage, TODO_PAGE, PAGES, pageIndex, getState, updateData } from '../store';
-import { allBalances, spendableTotal, totals, periodKey, dayKey, pendingBudgetByAccount, pendingBudgetTotal, pendingOwedTotal, recurringReserved, dailyAllowance } from '../data/calc';
+import { allBalances, spendableTotal, totals, periodKey, dayKey, pendingBudgetByAccount, pendingBudgetTotal, pendingOwedTotal, recurringReserved, dailyAllowance, todayQuota } from '../data/calc';
 import { dailyAvgOn } from '../features';
 import { overdueCount } from '../data/budget';
 import { bankAccounts, accountName } from '../selectors';
@@ -16,7 +16,7 @@ import { TxCard } from '../components/TxList';
 import { openTx, quickEntry, clearSampleAndStart } from '../actions';
 import { pickQuoteMood } from '../quotes';
 import { coinSrc, resolveCoin, type CoinPick } from '../coins';
-import { HOME, HOME_SUM, BOTTOM_BAR } from '../config';
+import { HOME, HOME_SUM, BOTTOM_BAR, DAILY_QUOTA } from '../config';
 import { Icon } from '../components/Icon';
 import { CloudBar } from '../components/CloudBar';
 import type { Transaction } from '../data/types';
@@ -263,11 +263,14 @@ export function HomePage() {
   });
 
   const spendable = spendableTotal(d);
+  // 3.6 小＝即時的平均／日（算法不變）；大＝今日額度（今天 0 點算好的，當天固定）
   const avg = dailyAvgOn(d.settings) ? dailyAllowance(spendable, now, d.settings.settleDay) : null;
+  const quota = avg === null ? null : todayQuota(d, now);
   const sumVars = {
     '--sum-avg': `${HOME.sum.avgPx}px`,
     '--amt-budget': `${HOME.amount.budgetPx}px`,
     '--amt-k': '1',
+    '--sum-mini': `${DAILY_QUOTA.miniPx}px`,
     '--sum-gap': `${HOME_SUM.gapPx}px`,
     '--sum-big': `${HOME.sum.bigPx}px`,
     '--sum-label': `${HOME.sum.labelPx}px`,
@@ -304,13 +307,16 @@ export function HomePage() {
         <div class="sum-top" ref={sumTopRef}>
           <div class="sum-main">
             <div class="sum-label">剩餘可用</div>
-            <div class="sum-big">{money(spendable)}</div>
+            <div class="sum-big-row">
+              <div class="sum-big">{money(spendable)}</div>
+              {avg !== null && <span class={`sum-mini${avg < 0 ? ' neg' : ''}`}>{money(avg)}{DAILY_QUOTA.miniSuffix}</span>}
+            </div>
           </div>
-          {/* 2.6 平均／日：剩餘可用 ÷ 離結算日天數（設定可關） */}
-          {avg !== null && (
+          {/* 3.6 今日額度（原本平均／日的位置；跟小的平均／日同一個設定開關） */}
+          {quota !== null && (
             <div class="sum-avg">
-              <div class="sum-label">平均／日</div>
-              <div class={`sum-avg-val${avg < 0 ? ' neg' : ''}`}>{money(avg)}</div>
+              <div class="sum-label">{DAILY_QUOTA.title}</div>
+              <div class={`sum-avg-val${quota < 0 ? ' neg' : ''}`}>{money(quota)}</div>
             </div>
           )}
           {sideItems.length > 0 && <div class="amt-divider" />}
