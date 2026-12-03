@@ -99,6 +99,8 @@ export interface Transaction {
   recurringId?: string;
   /** 定期扣款自動記的支出：是哪一次的扣款（格式同 Recurring.nextMonth），同一項同一次只記一次 */
   recurringMonth?: string;
+  /** 固定預算（3.6）自動長出來的預算：是哪一條固定預算。舊資料沒有這欄＝不是 */
+  fixedBudgetId?: string;
   /** 調整紀錄的方向：up＝實際比帳上多，down＝實際比帳上少 */
   adjustDir?: 'up' | 'down';
   /**
@@ -187,6 +189,8 @@ export interface Settings {
   autoUpdateCheck?: boolean;
   /** 3.3 UI 風格（毛玻璃／簡約扁平／手帳紙本／像素復古／Liquid Glass）；缺值或不認得的值＝'glass'（現行外觀）。與亮暗色獨立。舊資料、舊備份不用升版 */
   uiStyle?: UiStyleId;
+  /** 3.6 記帳頁選帳戶的排法：'grid'＝方塊（一排兩格）；缺值＝條列。判斷一律用 features.ts 的 accountGrid() */
+  accountLayout?: 'list' | 'grid';
 }
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -234,6 +238,29 @@ export interface Recurring {
   createdAt: string;
 }
 
+/**
+ * 固定預算（3.6）：每月 day 號自動長出一筆未付預算（見 data/fixedBudget.ts）。
+ * 當月沒有那天就在當月最後一天長。
+ */
+export interface FixedBudget {
+  id: string;
+  name: string;
+  /** 金額（正整數元） */
+  amount: number;
+  /** 每月幾號長出來（1～31） */
+  day: number;
+  /** 支出分類 */
+  categoryId: string;
+  /** 掛在哪個一般帳戶（和手動預算一樣） */
+  accountId: string;
+  /** 開關：關掉時到日期不長 */
+  enabled: boolean;
+  order: number;
+  /** 下一次要處理的月份 'YYYY-MM'；只往前走 */
+  nextMonth: string;
+  createdAt: string;
+}
+
 export interface AppData {
   version: 7;
   accounts: Account[];
@@ -242,6 +269,8 @@ export interface AppData {
   noteTags: NoteTag[];
   /** 定期扣款清單（v6）；舊資料、舊備份沒有＝空的 */
   recurring: Recurring[];
+  /** 固定預算清單（3.6）；缺值＝沒有。可有可無的欄位，資料版本不升 */
+  fixedBudgets?: FixedBudget[];
   settings: Settings;
 }
 

@@ -6,6 +6,7 @@ import { SETTLE } from '../config';
 import { normalizeBudgets } from './budget';
 import { normalizeOwed } from './owed';
 import { normalizeRecurring } from './recurring';
+import { normalizeFixedBudgets } from './fixedBudget';
 import { DEFAULT_COLOR, MISSING_ICON, isColorKey, withAccountIcon } from '../categoryStyle';
 import { emojiToIcon } from './emojiIcons';
 
@@ -124,5 +125,5 @@ export function migrate(raw: unknown): AppData {
   const accounts = d.accounts.map(withAccountIcon);
   const categories = d.categories.map(fixCategory);
   const transactions = Array.isArray(d.transactions) ? d.transactions.map((t) => fixAdvance(fixBudget(t))) : d.transactions;
-  return normalizeRecurring(normalizeOwed(normalizeBudgets({ ...d, version: DATA_VERSION, accounts, categories, transactions } as AppData)));
+  return normalizeFixedBudgets(normalizeRecurring(normalizeOwed(normalizeBudgets({ ...d, version: DATA_VERSION, accounts, categories, transactions } as AppData))));
 }

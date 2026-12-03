@@ -7,6 +7,7 @@ import { saveData, requestPersistence, deviceStorage } from './data/storage';
 import { sampleData } from './data/seed';
 import { TOAST_MS, TOAST_EXIT_MS, TRANSITION, RECURRING_CHECK_MS } from './config';
 import { postDueRecurring } from './data/recurring';
+import { postDueFixedBudgets } from './data/fixedBudget';
 import { boot, ensureDailySnapshot, loadSnapshotData, replaceWithSnapshot, type BlockReason } from './data/boot';
 import type { SnapshotReason } from './data/snapshots';
 
@@ -336,9 +337,12 @@ export function goPage(page: number, fade = false) {
 export function runRecurring(now: Date = new Date()) {
   if (state.blocked) return;
   const r = postDueRecurring(state.data, now);
-  if (r.posted.length === 0) return;
-  updateData(() => r.data);
-  showToast(`已自動記 ${r.posted.length} 筆定期扣款`);
+  // 3.6 固定預算：到日期自動長出未付預算
+  const f = postDueFixedBudgets(r.posted.length ? r.data : state.data, now);
+  if (f.data === state.data) return;
+  updateData(() => f.data);
+  const msg = [r.posted.length ? `已自動記 ${r.posted.length} 筆定期扣款` : '', f.posted.length ? `固定預算長出 ${f.posted.length} 筆` : ''].filter(Boolean).join('；');
+  if (msg) showToast(msg);
 }
 
 /** 每天第一次開啟（含 App 一直開著跨日後回到前景）留一份 */

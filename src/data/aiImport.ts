@@ -135,7 +135,8 @@ App 會列出錯誤，例如「第 35 筆紀錄（2026-03-04 午餐 $120）：�
 /** 範本：目前的帳戶、分類、設定，紀錄與定期扣款清空（AI 照這個填） */
 export function templateData(d: AppData): AppData {
   const { sample: _s, tutorial: _t, lastUsedAccountId: _l, ...settings } = d.settings;
-  return { ...d, transactions: [], recurring: [], settings: { ...settings, lastUsedAccountId: null } };
+  const { fixedBudgets: _f, ...rest } = d;
+  return { ...rest, transactions: [], recurring: [], settings: { ...settings, lastUsedAccountId: null } };
 }
 
 // ---------------- 匯入前檢查 ----------------
