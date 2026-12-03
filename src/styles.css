@@ -966,6 +966,9 @@ html:not(.no-glass) .collapse-bar.glass { background: color-mix(in srgb, var(--c
 .quote-quick { flex: none; display: flex; align-items: center; gap: 4px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); padding: 6px 12px; font-size: 13px; font-weight: 700; }
 .quote-quick:active { opacity: .85; }
 .quote-logo { flex: none; width: 32px; height: 32px; object-fit: contain; }
+/* 3.6 頭像＋小語整塊可以點 */
+.quote-tap { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; text-align: left; color: inherit; font: inherit; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.nav-coin { width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
 .quote-text { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ===== 2.5 儲蓄：轉移、還差多少 ===== */

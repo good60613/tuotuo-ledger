@@ -15,8 +15,9 @@ import { money, mdLabel, weekday } from '../format';
 import { TxCard } from '../components/TxList';
 import { openTx, quickEntry, clearSampleAndStart } from '../actions';
 import { pickQuoteMood } from '../quotes';
+import { tapCounter, quoteEgg } from '../eggs';
 import { coinSrc, resolveCoin, type CoinPick } from '../coins';
-import { HOME, HOME_SUM, BOTTOM_BAR, DAILY_QUOTA } from '../config';
+import { HOME, HOME_SUM, BOTTOM_BAR, DAILY_QUOTA, EGG } from '../config';
 import { Icon } from '../components/Icon';
 import { AmountFlash } from '../components/AmountFlash';
 import { CloudBar } from '../components/CloudBar';
@@ -50,6 +51,36 @@ export function HomePage() {
   useEffect(() => {
     if (onHome) setQuote(pickQuoteMood(getState().data));
   }, [onHome]);
+
+  // 3.6 點小語立即換一句；一直連點有彩蛋
+  const quoteTaps = useRef(tapCounter());
+  const quoteEnding = useRef<ReturnType<typeof setTimeout>>();
+  const stopEnding = () => {
+    clearTimeout(quoteEnding.current);
+    quoteEnding.current = undefined;
+  };
+  useEffect(() => stopEnding, [onHome]);
+  const tapQuote = () => {
+    if (quoteEnding.current !== undefined) return; // 「歸零」那兩秒內先不理
+    const n = quoteTaps.current.tap();
+    const egg = quoteEgg(n);
+    if (egg === null) {
+      setQuote((q) => {
+        let next = pickQuoteMood(getState().data);
+        for (let i = 0; i < 10 && next.text === q.text; i++) next = pickQuoteMood(getState().data);
+        return next;
+      });
+      return;
+    }
+    setQuote((q) => ({ ...q, text: egg }));
+    if (n >= EGG.quoteEnd) {
+      quoteTaps.current.reset();
+      quoteEnding.current = setTimeout(() => {
+        quoteEnding.current = undefined;
+        setQuote((q) => ({ ...q, text: EGG.quoteAfterEnd }));
+      }, EGG.quoteEndDelayMs);
+    }
+  };
 
   const ballFirst = (kind: string) => ballDropTarget(d, kind as AccountKind);
   const banks = bankAccounts(d);
@@ -409,8 +440,10 @@ export function HomePage() {
           </div>
           {!lifting && (
             <div class="quote-row">
-              <img class="quote-logo" src={coinSrc(resolveCoin(d.settings.coinHome as CoinPick | undefined, quote.mood))} alt="" />
-              <span class="quote-text">{quote.text}</span>
+              <button class="quote-tap" onClick={tapQuote} aria-label="換一句小語">
+                <img class="quote-logo" src={coinSrc(resolveCoin(d.settings.coinHome as CoinPick | undefined, quote.mood))} alt="" />
+                <span class="quote-text">{quote.text}</span>
+              </button>
               <button class="quote-quick" onClick={() => quickEntry(null)}>
                 <Icon name="plus" size={16} /> 記一筆
               </button>

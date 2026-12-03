@@ -325,6 +325,36 @@ export const AMOUNT_FLASH = { inMs: 300, stayMs: 900, outMs: 300 } as const;
  */
 export const DAILY_QUOTA = { title: '今日額度', miniSuffix: '／日', miniPx: 13 } as const;
 
+/**
+ * 3.6 彩蛋（不存資料）。resetMs＝停手超過這麼久，連點次數歸零（小語、首頁鈕共用）。
+ * quoteTexts＝首頁小語連點到第幾下顯示什麼（其他次數照常換一句）；到 quoteEnd 那下後，
+ * 過 quoteEndDelayMs 換成 quoteAfterEnd，計數重來。
+ * shake＝導覽列「首頁」鈕抖動三級：from 是第幾下起升到那一級。coinEvery＝每累計幾下變成拖拖硬幣 coinMs 毫秒。
+ */
+export const EGG = {
+  resetMs: 3000,
+  quoteTexts: {
+    10: '點那麼多下幹嘛？',
+    20: '還在點？？',
+    30: '你是不是覺得有彩蛋😗',
+    40: '沒有🙄🙄真的……😶',
+    50: '還點？？？',
+    90: '😮😮😮',
+    95: '95',
+    96: '96',
+    97: '97',
+    98: '98',
+    99: '99',
+    100: '歸零🤭',
+  } as Record<number, string>,
+  quoteEnd: 100,
+  quoteEndDelayMs: 2000,
+  quoteAfterEnd: '開玩笑的🥳🥳🥳',
+  shake: { from: [1, 4, 7], deg: [7, 13, 21], scale: [1.05, 1.14, 1.26], ms: 320, reducedScale: 1.05 },
+  coinEvery: 10,
+  coinMs: 3000,
+};
+
 /** 3.6 圓餅圖：太小的分類至少畫這麼寬（占整圈比例）；所有「撐寬」的小塊加起來最多占 minTotalCap */
 export const DONUT = { minRatio: 0.012, minTotalCap: 0.5, separator: 0.8, fadeA: 0.8, fadeB: 0.45 };
 

@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'preact/hooks';
-import { PAGES, getState, goPage, useAppState, pageOrder, navLabel, type PageId } from './store';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { PAGES, HOME_PAGE, getState, goPage, useAppState, pageOrder, navLabel, type PageId } from './store';
+import { HomeNavIcon } from './components/HomeNavIcon';
 import { ToastHost } from './components/ToastHost';
 import { attachPager } from './gestures/pager';
 import { BOTTOM_BAR } from './config';
@@ -38,6 +39,8 @@ export function App() {
   // 翻頁時手指的位移直接寫到 track 的樣式上，不經過 state：
   // 用 state 的話每移動一點點就會把 5 個分頁（含首頁的餘額計算）整個重畫一次，這就是翻頁會頓的原因。
   const trackRef = useRef<HTMLDivElement>(null);
+  // 3.6 「首頁」鈕被點了幾次（彩蛋用）
+  const [homeTick, setHomeTick] = useState(0);
   const onOffset = (dx: number | null) => {
     const t = trackRef.current;
     if (!t) return;
@@ -145,10 +148,17 @@ export function App() {
           <button
             key={id}
             class={`nav-item${i === s.page ? ' active' : ''}`}
-            onClick={() => goPage(i)}
+            onClick={() => {
+              goPage(i);
+              if (i === HOME_PAGE) setHomeTick((n) => n + 1);
+            }}
             aria-current={i === s.page ? 'page' : undefined}
           >
-            <span class="nav-icon"><Icon name={navIcon(navLabel(id, s.data.settings))} size={22} /></span>
+            {i === HOME_PAGE ? (
+              <HomeNavIcon name={navIcon(navLabel(id, s.data.settings))} tick={homeTick} />
+            ) : (
+              <span class="nav-icon"><Icon name={navIcon(navLabel(id, s.data.settings))} size={22} /></span>
+            )}
             <span class="nav-label">{navLabel(id, s.data.settings)}</span>
           </button>
         ))}
