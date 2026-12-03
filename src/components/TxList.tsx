@@ -248,6 +248,7 @@ export function TxCard({ data, t, onTap, selected, selectable, onLongPress, prev
           {t.recurringId && <> · 定期</>}
           {t.calcExpr && <span class="tx-expr"> · {displayExpr(t.calcExpr)}</span>}
           {flag && <span class={`tx-flag ${flag.cls}`}>{flag.text}</span>}
+          {t.budget && t.fixedBudgetId && <span class="tx-flag fixed"><Icon name="repeat" size={10} />固定</span>}
         </span>
       </span>
       <span class={`tx-amt ${cls}`}>{amt}</span>

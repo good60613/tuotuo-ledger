@@ -10,6 +10,8 @@ import { accountName, categoryOf } from '../selectors';
 import { TxList } from '../components/TxList';
 import { BottomBar } from '../components/BottomBar';
 import { Sheet } from '../components/Sheet';
+import { FixedBudgetSheet } from '../components/FixedBudgets';
+import { deleteMany, restoreDeleted } from '../data/txMove';
 import { AccountPicker } from '../components/AccountPicker';
 import { openTx } from '../actions';
 import { money, hm } from '../format';
@@ -27,6 +29,7 @@ export function BudgetTab({ onBar }: { onBar?: (on: boolean) => void }) {
   });
   const [confirmIds, setConfirmIds] = useState<string[] | null>(null);
   const [detail, setDetail] = useState<Transaction | null>(null);
+  const [fixedOpen, setFixedOpen] = useState(false);
 
   const pending = pendingBudgets(d);
   const paid = paidBudgets(d);
@@ -78,15 +81,18 @@ export function BudgetTab({ onBar }: { onBar?: (on: boolean) => void }) {
           </div>
           <div class="reimb-tools">
             <span class="muted">{multi ? '點選要付款的預算（可多筆）' : '點一筆看詳細；長按可多選'}</span>
-            <button
-              class={`pill-btn small budget${multi ? ' on' : ''}`}
-              onClick={() => {
-                setMulti((m) => !m);
-                setSel([]);
-              }}
-            >
-              {multi ? '結束多選' : '多選'}
-            </button>
+            <span class="reimb-tool-btns">
+              <button class="pill-btn small budget" onClick={() => setFixedOpen(true)}>固定預算</button>
+              <button
+                class={`pill-btn small budget${multi ? ' on' : ''}`}
+                onClick={() => {
+                  setMulti((m) => !m);
+                  setSel([]);
+                }}
+              >
+                {multi ? '結束多選' : '多選'}
+              </button>
+            </span>
           </div>
         </>
       ) : (
@@ -112,6 +118,8 @@ export function BudgetTab({ onBar }: { onBar?: (on: boolean) => void }) {
         </BottomBar>
       )}
 
+      {fixedOpen && <FixedBudgetSheet onClose={() => setFixedOpen(false)} />}
+
       {detail && (
         <BudgetDetail
           t={d.transactions.find((x) => x.id === detail.id) ?? detail}
@@ -124,6 +132,11 @@ export function BudgetTab({ onBar }: { onBar?: (on: boolean) => void }) {
             const id = detail.id;
             setDetail(null);
             void askRevertBudget(id);
+          }}
+          onCancel={() => {
+            const id = detail.id;
+            setDetail(null);
+            cancelBudget(id);
           }}
         />
       )}
@@ -150,7 +163,7 @@ function paidAmount(txs: Transaction[], b: Transaction): number {
 
 const ymd = (d: Date) => `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
 
-function BudgetDetail({ t, onClose, onPay, onRevert }: { t: Transaction; onClose: () => void; onPay: () => void; onRevert: () => void }) {
+function BudgetDetail({ t, onClose, onPay, onRevert, onCancel }: { t: Transaction; onClose: () => void; onPay: () => void; onRevert: () => void; onCancel: () => void }) {
   const d = useAppState().data;
   const c = categoryOf(d, t.categoryId);
   const when = new Date(t.occurredAt);
@@ -173,7 +186,9 @@ function BudgetDetail({ t, onClose, onPay, onRevert }: { t: Transaction; onClose
       </div>
       {pay && <div class="kv"><span>實際付款</span><span>{money(pay.amount)}（{ymd(new Date(pay.occurredAt))}）</span></div>}
       {pay && pay.accountId !== t.accountId && <div class="kv"><span>付款帳戶</span><span>{accountName(d, pay.accountId)}</span></div>}
+      {t.fixedBudgetId && <div class="kv"><span>來源</span><span>固定預算</span></div>}
       {t.note && <div class="kv-note">{t.note}</div>}
+      {!isPaid && <button class="add-row budget-cancel" onClick={onCancel}>沒用到，取消這筆（額度放回剩餘可用）</button>}
       <div class="dialog-btns">
         <button
           class="btn secondary"
@@ -269,6 +284,17 @@ function PayConfirm({ ids, onClose, onDone }: { ids: string[]; onClose: () => vo
       )}
     </Sheet>
   );
+}
+
+/** 3.6 取消一筆未付預算＝刪掉它（走現有的刪除流程），提示條可以〔復原〕 */
+function cancelBudget(id: string) {
+  const r = deleteMany(getState().data, [id]);
+  if (!r.deleted.length) return showToast(r.skipped[0]?.reason ?? '找不到這筆預算');
+  updateData(() => r.data);
+  showToast(`已取消預算 ${money(r.deleted[0].amount)}`, () => {
+    updateData((x) => restoreDeleted(x, r.deleted));
+    showToast('已復原');
+  });
 }
 
 /** 退回未付（要確認）：付款那筆支出刪掉，錢加回帳戶 */

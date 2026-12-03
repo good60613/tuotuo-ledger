@@ -428,6 +428,12 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 .reimb-color { color: var(--reimb); }
 .reimb-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; }
 .pill-btn.small { flex: none; padding: 6px 14px; font-size: 13px; }
+/* 3.6 固定預算：預算頁按鈕、清單開關、紀錄上的小記號、取消鈕 */
+.reimb-tool-btns { flex: none; display: flex; gap: 6px; }
+.fixed-switch { flex: none; width: 52px; height: 32px; border-radius: 999px; border: 1px solid var(--line); background: var(--fill-soft); color: var(--muted); font-size: 13px; font-weight: 700; }
+.fixed-switch.on { background: var(--budget); border-color: var(--budget); color: var(--on-color); }
+.tx-flag.fixed { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--budget); color: var(--budget); background: none; }
+.add-row.budget-cancel { margin: 8px 0 0; color: var(--muted); }
 .pill-btn.on { background: var(--reimb); color: var(--on-color); border-color: var(--reimb); }
 .action-bar { position: sticky; bottom: 12px; margin-top: auto; display: flex; justify-content: space-between; align-items: center; background: var(--inverse); color: var(--on-inverse); border-radius: 14px; padding: 10px 10px 10px 16px; box-shadow: 0 6px 18px var(--shadow-lg); z-index: 5; }
 .btn.reimb-btn { background: var(--reimb); color: var(--on-color); }
