@@ -1,5 +1,5 @@
 import { useLayoutEffect, useEffect, useRef, useState } from 'preact/hooks';
-import { useAppState, setState, openOverlay, showToast, goPage, TODO_PAGE, PAGES, pageIndex, getState, updateData } from '../store';
+import { useAppState, setState, openOverlay, showToast, jumpPage, TODO_PAGE, PAGES, pageIndex, getState, updateData } from '../store';
 import { allBalances, spendableTotal, totals, periodKey, dayKey, pendingBudgetByAccount, pendingBudgetTotal, pendingOwedTotal, recurringReserved, dailyAllowance } from '../data/calc';
 import { dailyAvgOn } from '../features';
 import { overdueCount } from '../data/budget';
@@ -131,7 +131,7 @@ export function HomePage() {
   // 點一下卡片：進明細頁並切到該帳戶
   const onTap = (acc: Account) => {
     setState({ detail: { accountId: acc.id, categoryId: null, day: null, period: null } });
-    goPage(pageIndex('明細'));
+    jumpPage(pageIndex('明細'));
   };
 
   /** 2.4：改那筆的帳戶。不跳確認，提示條給〔復原〕；同一個帳戶不做事 */
@@ -201,7 +201,7 @@ export function HomePage() {
       extraWarn: true,
       onClick: () => {
         setState({ todoTab: 'budget' });
-        goPage(TODO_PAGE);
+        jumpPage(TODO_PAGE);
       },
     });
   }
@@ -213,7 +213,7 @@ export function HomePage() {
       label: '定期扣款',
       amount: recurSum,
       tone: 'budget',
-      onClick: () => { setState({ todoTab: 'recurring' }); goPage(PAGES.indexOf('待辦')); },
+      onClick: () => { setState({ todoTab: 'recurring' }); jumpPage(PAGES.indexOf('待辦')); },
     });
   }
   if (owedSum > 0) {
@@ -224,7 +224,7 @@ export function HomePage() {
       tone: 'owed',
       onClick: () => {
         setState({ todoTab: 'owed' });
-        goPage(TODO_PAGE);
+        jumpPage(TODO_PAGE);
       },
     });
   }

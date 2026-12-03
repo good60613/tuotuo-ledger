@@ -106,6 +106,8 @@ export interface State {
   page: number;
   overlays: Overlay[];
   detail: DetailFilter;
+  /** 3.6 從某頁「點進」另一頁（例如統計點分類看明細）：返回要回原來那頁。from／to 是第幾格 */
+  jumpBack: { from: number; to: number; id: number } | null;
   /** 2.3：通知欄「搜尋」按鈕要求明細頁直接打開搜尋；每按一次加 1，明細頁看到變動就打開 */
   searchRequest: number;
   statsAccountId: string | null;
@@ -164,6 +166,7 @@ let state: State = {
   page: HOME_PAGE,
   overlays: [],
   detail: { accountId: null, categoryId: null, day: null },
+  jumpBack: null,
   searchRequest: 0,
   statsAccountId: null,
   statsPeriod: null,
@@ -308,7 +311,7 @@ export function closeDialog(v: string | null) {
 export function openOverlay(o: Overlay) {
   setState((s) => ({ overlays: [...s.overlays, o] }));
   try {
-    history.pushState({ overlay: state.overlays.length }, '');
+    history.pushState({ overlay: state.overlays.length, jump: state.jumpBack?.id }, '');
   } catch { /* ignore */ }
 }
 export function closeOverlay() {
@@ -321,13 +324,61 @@ if (typeof window !== 'undefined') {
     if (state.dialog) closeDialog(null);
     const depth = typeof history.state?.overlay === 'number' ? history.state.overlay : 0;
     if (state.overlays.length > depth) setState((s) => ({ overlays: s.overlays.slice(0, depth) }));
+    // 3.6 瀏覽紀錄退到「點進來」之前 → 回原來那一頁
+    if (state.jumpBack && history.state?.jump !== state.jumpBack.id) restoreJump();
   });
 }
+/** 換主頁面（導覽列、滑動）。換到別頁＝放棄「返回原來那頁」 */
 export function goPage(page: number, fade = false) {
   const p = Math.max(0, Math.min(PAGES.length - 1, page));
+  if (state.jumpBack && p !== state.page) dropJump();
+  showPage(p, fade);
+}
+function showPage(p: number, fade: boolean) {
   if (!fade) return setState({ page: p });
   setState({ page: p, fade: true });
   setTimeout(() => setState({ fade: false }), TRANSITION.fadeMs);
+}
+
+// ---- 3.6「點進去」與返回 ----
+const histState = () => (typeof history !== 'undefined' ? history.state : null);
+let jumpSeq = 0;
+/**
+ * 從某頁點內容跳到另一頁：之後按返回（畫面鈕、手機返回、瀏覽器返回）回到原來那頁。
+ * 原本那頁是首頁時，返回本來就回首頁，不用另外記。五個主頁面一直掛著，回去後狀態與捲動位置原樣。
+ */
+export function jumpPage(page: number, fade = false) {
+  const from = state.page;
+  if (page === from || from === HOME_PAGE) return goPage(page, fade);
+  const id = ++jumpSeq;
+  const reuse = !!histState()?.jumpStale; // 上次沒用掉的那筆紀錄直接蓋掉，避免越疊越多
+  setState({ jumpBack: { from, to: page, id } });
+  try {
+    if (reuse) history.replaceState({ jump: id }, '');
+    else history.pushState({ jump: id }, '');
+  } catch { /* ignore */ }
+  showPage(page, fade);
+}
+function dropJump() {
+  setState({ jumpBack: null });
+  try {
+    const h = histState();
+    if (h?.jump !== undefined && h.overlay === undefined) history.replaceState({ jumpStale: true }, '');
+  } catch { /* ignore */ }
+}
+function restoreJump() {
+  const j = state.jumpBack;
+  if (!j) return;
+  setState({ jumpBack: null });
+  showPage(j.from, true);
+}
+/** 回到點進來之前那一頁 */
+export function returnJump() {
+  const j = state.jumpBack;
+  if (!j) return;
+  const h = histState();
+  if (h?.jump === j.id && h.overlay === undefined) history.back(); // popstate 會接手
+  else restoreJump();
 }
 
 /**

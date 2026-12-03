@@ -4,10 +4,10 @@
 // 1. 確認視窗（Dialog）→ 關掉（等同按取消）
 // 2. 底部選單（Sheet）、頁面裡的二級畫面（設定的子頁、報帳的多選）→ 關掉最上面那一個
 // 3. 疊層畫面（記帳頁、編輯頁、小帳戶子畫面）→ 關掉最上面那一個
-// 4. 不在首頁 → 回首頁
+// 4. 這一頁是從別頁「點進來」的 → 回那一頁（3.6）；否則不在首頁 → 回首頁
 // 5. 在首頁、什麼都沒開 → 離開 App
 import { useEffect, useRef } from 'preact/hooks';
-import { getState, setState, closeDialog, closeOverlay, goPage, pageOrder, HOME_PAGE } from './store';
+import { getState, setState, closeDialog, closeOverlay, goPage, returnJump, pageOrder, HOME_PAGE } from './store';
 import { quickEntry } from './actions';
 import type { NavTarget } from './widget';
 
@@ -41,7 +41,7 @@ export function useBackLayer(active: boolean, close: () => void) {
   }, [active]);
 }
 
-export type BackResult = 'dialog' | 'layer' | 'overlay' | 'home' | 'exit';
+export type BackResult = 'dialog' | 'layer' | 'overlay' | 'jump' | 'home' | 'exit';
 
 /** 處理一次返回。回傳做了什麼；'exit' 表示應該離開 App（由呼叫端決定怎麼離開） */
 export function handleBack(): BackResult {
@@ -58,6 +58,10 @@ export function handleBack(): BackResult {
   if (s.overlays.length > 0) {
     closeOverlay();
     return 'overlay';
+  }
+  if (s.jumpBack && s.page === s.jumpBack.to) {
+    returnJump();
+    return 'jump';
   }
   if (s.page !== HOME_PAGE) {
     goPage(HOME_PAGE);
@@ -78,7 +82,7 @@ export async function goHomeFromWidget(wait = (ms: number) => new Promise((r) =>
     if (top?.kind === 'entry' && !s.dialog && !layerAbove) break;
     const r = handleBack();
     if (r === 'home' || r === 'exit') return;
-    if (r === 'overlay') await wait(60);
+    if (r === 'overlay' || r === 'jump') await wait(60);
   }
   // 記帳頁保留時，底下的頁面也先切回首頁（存完或關掉記帳頁就看到首頁）
   if (getState().page !== HOME_PAGE) goPage(HOME_PAGE);

@@ -3,7 +3,7 @@ import { Icon } from '../components/Icon';
 // 2.2：統計一律算全部一般帳戶（篩帳戶到明細看）；底部「年｜‹ 月 ›｜自訂」；頂部浮動小條。
 import { catBg } from '../components/CatIcon';
 import { useState } from 'preact/hooks';
-import { useAppState, setState, goPage, pageIndex } from '../store';
+import { useAppState, setState, jumpPage, pageIndex } from '../store';
 import { BottomBar } from '../components/BottomBar';
 import { CollapseHead } from '../components/CollapseHead';
 import { Sheet } from '../components/Sheet';
@@ -103,7 +103,7 @@ export function StatsPage() {
       period = last < current ? last : null;
     }
     setState({ detail: { accountId: null, categoryId: p.categoryId ?? null, day: p.day ?? null, period } });
-    goPage(pageIndex('明細'), true); // 淡入淡出，不用滑動
+    jumpPage(pageIndex('明細'), true); // 淡入淡出，不用滑動；返回回到統計
   };
 
   // ---- 底部：年｜‹ 月 ›｜自訂 ----

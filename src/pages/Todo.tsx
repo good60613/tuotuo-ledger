@@ -3,6 +3,7 @@
 import { useState } from 'preact/hooks';
 import { useAppState, setState, type TodoTab } from '../store';
 import { BottomBar } from '../components/BottomBar';
+import { JumpBack } from '../components/JumpBack';
 import { ReimburseTab } from './Reimburse';
 import { BudgetTab } from './BudgetTab';
 import { OwedTab } from './OwedTab';
@@ -36,6 +37,7 @@ export function TodoPage() {
   const [barOn, setBarOn] = useState(false);
   return (
     <div class="page-pad todo">
+      <JumpBack page="待辦" />
       {cur === 'reimb' && <ReimburseTab key="reimb" kind="reimb" onBar={setBarOn} />}
       {cur === 'advance' && <ReimburseTab key="advance" kind="advance" onBar={setBarOn} />}
       {cur === 'owed' && <OwedTab onBar={setBarOn} />}

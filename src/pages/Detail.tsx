@@ -1,7 +1,8 @@
 import { Icon } from '../components/Icon';
 // 明細頁（右一）：時間軸列出每一筆。2.2：頂部浮動小條、底部篩選膠囊列（帳戶｜日期｜分類｜類型｜🔍）
 import { useState } from 'preact/hooks';
-import { useAppState, setState, getState, updateData, showToast, confirmDanger, PAGES } from '../store';
+import { useAppState, setState, getState, updateData, showToast, confirmDanger, pageIndex } from '../store';
+import { JumpBack } from '../components/JumpBack';
 import { useBackLayer } from '../backNav';
 import { canMoveTx, slotTime, moveTx, deleteMany, restoreDeleted, type DropSlot } from '../data/txMove';
 import { OpError } from '../data/ops';
@@ -43,7 +44,7 @@ export function DetailPage() {
   // ---- 2.5：拖曳換位置、拖去刪除、多選刪除 ----
   const [multi, setMulti] = useState<string[] | null>(null);
   const exitMulti = () => setMulti(null);
-  useBackLayer(s.page === PAGES.indexOf('明細') && multi !== null, exitMulti);
+  useBackLayer(s.page === pageIndex('明細') && multi !== null, exitMulti);
   const toggle = (id: string) => setMulti((m) => (m ? (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]) : m));
 
   /** 確認後刪除（拖去垃圾桶、多選共用）；刪完給〔復原〕 */
@@ -98,6 +99,7 @@ export function DetailPage() {
   return (
     <div class="page-pad detail has-bar">
       <CollapseHead expense={m.expense} income={m.income} />
+      <JumpBack page="明細" />
       <div class="month-sum">
         <div>
           <div class="amt-label">本期支出</div>
