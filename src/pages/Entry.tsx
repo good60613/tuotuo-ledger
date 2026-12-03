@@ -698,9 +698,9 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
         </div>
       )}
 
-      {sheet === 'account' && <AccountPicker title="選擇帳戶" value={accountId} onPick={pickAccount} onClose={() => setSheet(null)} />}
-      {sheet === 'from' && <AccountPicker title="從哪個帳戶" value={accountId} onPick={setAccountId} onClose={() => setSheet(null)} />}
-      {sheet === 'to' && <AccountPicker title="轉到哪個帳戶" value={toAccountId} onPick={setToAccountId} onClose={() => setSheet(null)} />}
+      {sheet === 'account' && <AccountPicker layoutToggle title="選擇帳戶" value={accountId} onPick={pickAccount} onClose={() => setSheet(null)} />}
+      {sheet === 'from' && <AccountPicker layoutToggle title="從哪個帳戶" value={accountId} onPick={setAccountId} onClose={() => setSheet(null)} />}
+      {sheet === 'to' && <AccountPicker layoutToggle title="轉到哪個帳戶" value={toAccountId} onPick={setToAccountId} onClose={() => setSheet(null)} />}
       {sheet === 'newCat' && !isTransfer && (
         <CategoryForm type={mode} onClose={() => setSheet(null)} onSaved={(id) => setCatId(id)} />
       )}

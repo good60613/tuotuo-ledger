@@ -39,6 +39,11 @@ export function dailyAvgOn(settings: Pick<Settings, 'dailyAvg'> | undefined): bo
   return settings?.dailyAvg === true;
 }
 
+/** 記帳頁選帳戶是否用方塊排法（3.6，缺值＝條列） */
+export function accountGrid(settings: Pick<Settings, 'accountLayout'> | undefined): boolean {
+  return settings?.accountLayout === 'grid';
+}
+
 /** 首頁是否用明細頁（2.2，缺值＝帳戶頁） */
 export function detailHome(settings: Pick<Settings, 'homePage'> | undefined): boolean {
   return settings?.homePage === 'detail';

@@ -1,4 +1,5 @@
-import { useAppState } from '../store';
+import { useAppState, updateData } from '../store';
+import { accountGrid } from '../features';
 import { Sheet } from './Sheet';
 import { allBalances } from '../data/calc';
 import { bankAccounts, balls } from '../selectors';
@@ -21,6 +22,8 @@ interface Props {
   only?: string[];
   /** 列表最下面的說明（例如為什麼有些帳戶沒列出來） */
   footnote?: string;
+  /** 3.6 記帳頁用：標題列放「條列／方塊」切換鈕，排法記在設定裡（三個選帳戶的地方共用） */
+  layoutToggle?: boolean;
   onPick: (id: string | null) => void;
   onClose: () => void;
 }
@@ -44,8 +47,17 @@ export function AccountPicker(p: Props) {
       <span class="pick-amt">{money(bal.get(id) ?? 0)}</span>
     </button>
   );
+  const grid = !!p.layoutToggle && accountGrid(d.settings);
+  const setGrid = (on: boolean) => updateData((x) => ({ ...x, settings: { ...x.settings, accountLayout: on ? 'grid' : 'list' } }));
+  const setCls = `pick-set${grid ? ' grid' : ''}`;
+  const toggle = !p.layoutToggle ? null : (
+    <div class="layout-toggle" role="group" aria-label="帳戶排法">
+      <button class={grid ? '' : 'on'} aria-label="條列" aria-pressed={!grid} onClick={() => setGrid(false)}><Icon name="list" size={18} /></button>
+      <button class={grid ? 'on' : ''} aria-label="方塊" aria-pressed={grid} onClick={() => setGrid(true)}><Icon name="layout-grid" size={18} /></button>
+    </div>
+  );
   return (
-    <Sheet title={p.title} onClose={p.onClose}>
+    <Sheet title={p.title} onClose={p.onClose} headExtra={toggle}>
       {p.noneLabel && (
         <button
           class={`pick-row${p.value === null ? ' selected' : ''}`}
@@ -71,12 +83,12 @@ export function AccountPicker(p: Props) {
         </button>
       )}
       {bankAccounts(d).some((a) => shown(a.id)) && <div class="pick-group">一般帳戶</div>}
-      {bankAccounts(d).map((a) => row(a.id, a.name, accountIconOf(a)))}
+      <div class={setCls}>{bankAccounts(d).map((a) => row(a.id, a.name, accountIconOf(a)))}</div>
       {!p.mainOnly && balls(d).map((b) =>
         !b.accounts.some((a) => shown(a.id)) ? null : (
           <div key={b.kind}>
             <div class="pick-group">{b.label}</div>
-            {b.accounts.map((a) => row(a.id, a.name, accountIconOf(a)))}
+            <div class={setCls}>{b.accounts.map((a) => row(a.id, a.name, accountIconOf(a)))}</div>
           </div>
         ),
       )}
