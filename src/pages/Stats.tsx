@@ -16,7 +16,7 @@ import { budgetPeriodSummary } from '../data/budget';
 import type { AppData } from '../data/types';
 import { Donut, LineChart, BarChart, PALETTE } from '../components/Charts';
 import { money } from '../format';
-import { STATS_RANGE } from '../config';
+import { STATS_RANGE, DONUT } from '../config';
 import { loggedDays, currentStreak, streakCheer } from '../data/streak';
 import { STREAK_COIN_SRC } from '../coins';
 
@@ -248,8 +248,15 @@ function CustomRangeSheet({ initial, onApply, onClose }: { initial: { from: stri
 
 function CategorySection({ title, data, list, total, onPick }: { title: string; data: AppData; list: CategorySum[]; total: number; onPick: (id: string) => void }) {
   const top = list.slice(0, 5);
-  const rest = list.slice(5).reduce((s, x) => s + x.amount, 0);
-  const parts = [...top.map((x, i) => ({ value: x.amount, color: PALETTE[i] })), ...(rest > 0 ? [{ value: rest, color: PALETTE[5] }] : [])];
+  const others = list.slice(5);
+  const rest = others.reduce((s, x) => s + x.amount, 0);
+  const restPct = total > 0 ? Math.round((rest / total) * 100) : 0;
+  const [more, setMore] = useState(false);
+  // 3.6：每個分類各一塊。前 5 名用分類色盤，之後用同一個灰色深淺交替＋細線隔開
+  const parts = [
+    ...top.map((x, i) => ({ value: x.amount, color: PALETTE[i] })),
+    ...others.map((x, i) => ({ value: x.amount, color: PALETTE[5], opacity: i % 2 ? DONUT.fadeB : DONUT.fadeA, thin: true })),
+  ];
   return (
     <section class="panel">
       <h3>{title}</h3>
@@ -270,14 +277,14 @@ function CategorySection({ title, data, list, total, onPick }: { title: string; 
               ))}
               {rest > 0 && (
                 <div class="legend-row muted">
-                  <span class="dot" style={{ background: PALETTE[5] }} />
-                  <span class="grow">其餘</span>
-                  <span>{Math.round((rest / total) * 100)}%</span>
+                  <span class="dot" style={{ background: PALETTE[5], opacity: DONUT.fadeB }} />
+                  <span class="grow">…</span>
+                  <span class="pct">{restPct}%</span>
                 </div>
               )}
             </div>
           </div>
-          {list.map((x) => {
+          {(more ? list : top).map((x) => {
             const c = categoryDisplay(data, x.categoryId);
             return (
               <button key={x.categoryId} class="bar-row" onClick={() => onPick(x.categoryId)}>
@@ -293,6 +300,13 @@ function CategorySection({ title, data, list, total, onPick }: { title: string; 
               </button>
             );
           })}
+          {others.length > 0 && (
+            <button class="bar-row bar-more" onClick={() => setMore((v) => !v)} aria-expanded={more}>
+              <span class="bar-more-text">{more ? '收合' : `…　另外 ${others.length} 個分類`}</span>
+              {!more && <span class="pct">{restPct}%</span>}
+              <span class="chev"><Icon name={more ? 'chevron-up' : 'chevron-down'} size={16} /></span>
+            </button>
+          )}
         </>
       )}
     </section>

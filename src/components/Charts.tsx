@@ -1,23 +1,47 @@
 // 統計頁的圖表，全部用 SVG 自己畫（不需外部套件，離線可用）。
 import type { Totals } from '../data/calc';
+import { DONUT } from '../config';
 
 export const PALETTE = ['var(--pal-1)', 'var(--pal-2)', 'var(--pal-3)', 'var(--pal-4)', 'var(--pal-5)', 'var(--pal-6)'];
 
-/** 甜甜圈圓餅圖 */
-export function Donut({ parts, center }: { parts: { value: number; color: string }[]; center: string }) {
+/**
+ * 把各塊金額換成弧長（總和＝整圈）。太小的塊撐到最小可見寬度，多出來的長度由其他塊按比例讓出。
+ * 只影響圖的畫法，不影響任何數字。
+ */
+export function donutArcs(values: number[], circle: number, minRatio: number = DONUT.minRatio, cap: number = DONUT.minTotalCap): number[] {
+  const total = values.reduce((s, v) => s + v, 0);
+  if (total <= 0) return values.map(() => 0);
+  const n = values.filter((v) => v > 0).length;
+  const min = circle * Math.min(minRatio, cap / n);
+  const small = new Set<number>();
+  // 撐寬一些塊之後，剩下的塊會縮一點，可能又有塊掉到最小寬度以下，所以重複檢查到穩定
+  for (;;) {
+    const bigTotal = values.reduce((s, v, i) => (small.has(i) ? s : s + v), 0);
+    const left = circle - small.size * min;
+    const next = values.findIndex((v, i) => v > 0 && !small.has(i) && (v / bigTotal) * left < min);
+    if (next < 0) return values.map((v, i) => (v <= 0 ? 0 : small.has(i) ? min : (v / bigTotal) * left));
+    small.add(next);
+  }
+}
+
+/** 甜甜圈圓餅圖。thin＝第 6 名以後的淡色小塊：用細線跟前一塊隔開 */
+export function Donut({ parts, center }: { parts: { value: number; color: string; opacity?: number; thin?: boolean }[]; center: string }) {
   const total = parts.reduce((s, p) => s + p.value, 0);
   const r = 42, c = 2 * Math.PI * r;
+  const lens = donutArcs(parts.map((p) => p.value), c);
   let acc = 0;
+  const seps: number[] = [];
   return (
     <svg viewBox="0 0 110 110" class="donut" aria-hidden="true">
       <circle cx="55" cy="55" r={r} fill="none" style={{ stroke: 'var(--chart-track)' }} stroke-width="16" />
       {total > 0 &&
         parts.map((p, i) => {
-          const len = (p.value / total) * c;
+          const len = lens[i];
+          if (p.thin) seps.push(acc);
           const el = (
             <circle
               key={i}
-              cx="55" cy="55" r={r} fill="none" style={{ stroke: p.color }} stroke-width="16"
+              cx="55" cy="55" r={r} fill="none" style={{ stroke: p.color, strokeOpacity: p.opacity ?? 1 }} stroke-width="16"
               stroke-dasharray={`${len} ${c - len}`} stroke-dashoffset={-acc}
               transform="rotate(-90 55 55)"
             />
@@ -25,6 +49,14 @@ export function Donut({ parts, center }: { parts: { value: number; color: string
           acc += len;
           return el;
         })}
+      {seps.map((at) => (
+        <circle
+          key={`s${at}`}
+          cx="55" cy="55" r={r} fill="none" style={{ stroke: 'var(--card)' }} stroke-width="16.5"
+          stroke-dasharray={`${DONUT.separator} ${c - DONUT.separator}`} stroke-dashoffset={-at}
+          transform="rotate(-90 55 55)"
+        />
+      ))}
       <text x="55" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">{center}</text>
     </svg>
   );

@@ -403,6 +403,9 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 .legend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .legend-row { display: flex; align-items: center; gap: 6px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+/* 3.6 分類清單第 6 名以後收成一列 */
+.bar-more-text { flex: 1; padding-left: 4px; color: var(--muted); }
+.bar-more .pct { color: var(--muted); }
 .bar-row { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 8px 0; text-align: left; border-top: 1px solid var(--line); }
 .bar-icon { font-size: 20px; width: 32px; text-align: center; }
 .bar-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }

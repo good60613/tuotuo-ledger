@@ -309,6 +309,9 @@ export const COLLAPSE_HEAD = {
   animMs: 200,
 } as const;
 
+/** 3.6 圓餅圖：太小的分類至少畫這麼寬（占整圈比例）；所有「撐寬」的小塊加起來最多占 minTotalCap */
+export const DONUT = { minRatio: 0.012, minTotalCap: 0.5, separator: 0.8, fadeA: 0.8, fadeB: 0.45 };
+
 /** 2.2 統計頁「自訂」區間：天數在這以內用每日長條圖，超過改每月（每個結算期一根） */
 export const STATS_RANGE = {
   dailyMaxDays: 31,
