@@ -3,7 +3,7 @@ import { CatIcon } from '../components/CatIcon';
 import { Icon } from '../components/Icon';
 import { CAPSULE_ICONS, UI_ICONS } from '../icons';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { getState, updateData, closeOverlay, showToast, showHoldToast, hideToast, confirmDanger, type Overlay, type ToastRich } from '../store';
+import { getState, updateData, closeOverlay, showToast, showHoldToast, hideToast, flashAmount, confirmDanger, type Overlay, type ToastRich } from '../store';
 import { AmountFlash, useFlash } from '../components/AmountFlash';
 import { vibrate } from '../gestures/haptics';
 import { deleteMany, restoreDeleted } from '../data/txMove';
@@ -452,6 +452,7 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
         updateData(() => r.data);
         const rich = toastRich('已轉帳', r.data, r.data.transactions.filter((t) => t.id === r.id));
         if (keep) return keepGoing(rich);
+        flashAmount(rich);
         closeOverlay();
         showHoldToast('已轉帳一筆', () => holdDelete([r.id]), rich);
       } catch (e) {
@@ -482,6 +483,7 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
       updateData(() => r.data);
       const rich = toastRich('已記', r.data, r.data.transactions.filter((t) => r.ids.includes(t.id)));
       if (keep) return keepGoing(rich);
+      flashAmount(rich);
       closeOverlay();
       showHoldToast(r.ids.length === 1 ? '已記一筆' : `已記 ${r.ids.length} 筆`, () => holdDelete(r.ids), rich);
     } catch (e) {

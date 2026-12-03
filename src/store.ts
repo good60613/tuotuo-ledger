@@ -8,6 +8,7 @@ import { sampleData } from './data/seed';
 import { TOAST_MS, TOAST_EXIT_MS, TRANSITION, RECURRING_CHECK_MS } from './config';
 import { postDueRecurring } from './data/recurring';
 import { postDueFixedBudgets } from './data/fixedBudget';
+import { makeFlash, FLASH_TOTAL_MS, type Flash } from './components/AmountFlash';
 import { boot, ensureDailySnapshot, loadSnapshotData, replaceWithSnapshot, type BlockReason } from './data/boot';
 import type { SnapshotReason } from './data/snapshots';
 
@@ -108,6 +109,8 @@ export interface State {
   detail: DetailFilter;
   /** 3.6 從某頁「點進」另一頁（例如統計點分類看明細）：返回要回原來那頁。from／to 是第幾格 */
   jumpBack: { from: number; to: number; id: number } | null;
+  /** 3.6 短按記完回首頁，金額卡上浮現的那一筆；page＝在哪一頁的金額區顯示 */
+  amountFlash: (Flash & { page: PageId }) | null;
   /** 2.3：通知欄「搜尋」按鈕要求明細頁直接打開搜尋；每按一次加 1，明細頁看到變動就打開 */
   searchRequest: number;
   statsAccountId: string | null;
@@ -167,6 +170,7 @@ let state: State = {
   overlays: [],
   detail: { accountId: null, categoryId: null, day: null },
   jumpBack: null,
+  amountFlash: null,
   searchRequest: 0,
   statsAccountId: null,
   statsPeriod: null,
@@ -338,6 +342,18 @@ function showPage(p: number, fade: boolean) {
   if (!fade) return setState({ page: p });
   setState({ page: p, fade: true });
   setTimeout(() => setState({ fade: false }), TRANSITION.fadeMs);
+}
+
+let flashTimer: ReturnType<typeof setTimeout> | undefined;
+/** 3.6 記完一筆回到首頁：金額區浮現這一筆。底下那頁沒有首頁金額區（例如在統計頁記的）就不顯示；後一筆取代前一筆 */
+export function flashAmount(f: Omit<Flash, 'id'> | undefined) {
+  if (!f) return;
+  const page = pageOrder(state.data.settings)[state.page];
+  if (page !== '首頁' && !(detailHome(state.data.settings) && page === '明細')) return;
+  clearTimeout(flashTimer);
+  setState({ amountFlash: { ...makeFlash(f), page } });
+  // 多留一點時間：記帳頁關掉後金額區才露出來
+  flashTimer = setTimeout(() => setState({ amountFlash: null }), FLASH_TOTAL_MS + 100);
 }
 
 // ---- 3.6「點進去」與返回 ----

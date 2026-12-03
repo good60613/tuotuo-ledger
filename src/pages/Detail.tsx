@@ -3,6 +3,7 @@ import { Icon } from '../components/Icon';
 import { useState } from 'preact/hooks';
 import { useAppState, setState, getState, updateData, showToast, confirmDanger, pageIndex } from '../store';
 import { JumpBack } from '../components/JumpBack';
+import { AmountFlash } from '../components/AmountFlash';
 import { useBackLayer } from '../backNav';
 import { canMoveTx, slotTime, moveTx, deleteMany, restoreDeleted, type DropSlot } from '../data/txMove';
 import { OpError } from '../data/ops';
@@ -101,6 +102,7 @@ export function DetailPage() {
       <CollapseHead expense={m.expense} income={m.income} />
       <JumpBack page="明細" />
       <div class="month-sum">
+        {s.amountFlash?.page === '明細' && s.overlays.length === 0 && <AmountFlash key={s.amountFlash.id} flash={s.amountFlash} />}
         <div>
           <div class="amt-label">本期支出</div>
           <div class="amt-mid expense">{money(m.expense)}</div>

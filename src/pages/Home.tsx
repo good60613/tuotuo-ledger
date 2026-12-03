@@ -18,6 +18,7 @@ import { pickQuoteMood } from '../quotes';
 import { coinSrc, resolveCoin, type CoinPick } from '../coins';
 import { HOME, HOME_SUM, BOTTOM_BAR, DAILY_QUOTA } from '../config';
 import { Icon } from '../components/Icon';
+import { AmountFlash } from '../components/AmountFlash';
 import { CloudBar } from '../components/CloudBar';
 import type { Transaction } from '../data/types';
 
@@ -323,6 +324,8 @@ export function HomePage() {
           <SideNotes items={sideItems} />
         </div>
         <div class="sum-rows">
+          {/* 3.6 剛記的那一筆：浮在上下兩列的分隔線上 */}
+          {s.amountFlash?.page === '首頁' && s.overlays.length === 0 && <AmountFlash key={s.amountFlash.id} flash={s.amountFlash} />}
           <div class="sum-col">
             <span class="sum-label">本月</span>
             {pair(m)}
