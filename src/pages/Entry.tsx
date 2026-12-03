@@ -3,7 +3,9 @@ import { CatIcon } from '../components/CatIcon';
 import { Icon } from '../components/Icon';
 import { CAPSULE_ICONS, UI_ICONS } from '../icons';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { getState, updateData, closeOverlay, showToast, showHoldToast, confirmDanger, type Overlay } from '../store';
+import { getState, updateData, closeOverlay, showToast, showHoldToast, hideToast, confirmDanger, type Overlay, type ToastRich } from '../store';
+import { AmountFlash, useFlash } from '../components/AmountFlash';
+import { vibrate } from '../gestures/haptics';
 import { deleteMany, restoreDeleted } from '../data/txMove';
 import { addTransaction, addTransactions, updateTransaction, deleteTransaction, isLocked, isBudgetPayment, isPaidBudget, uid, OpError, type TxInput } from '../data/ops';
 import { revertBudgetPaid, restoreBudgetPaid } from '../data/budget';
@@ -16,7 +18,7 @@ import { AccountPicker } from '../components/AccountPicker';
 import { toastRich } from '../toastInfo';
 import { CategoryForm, TagManager } from '../components/Editors';
 import { useAppState } from '../store';
-import { ENTRY_ROW, DRAG_MARK, GESTURE } from '../config';
+import { ENTRY_ROW, DRAG_MARK, GESTURE, LONG_OK } from '../config';
 import { toLocalInput, fromLocalInput, money } from '../format';
 import { advanceOwedOn } from '../features';
 import { blockClicks } from '../gestures/guard';
@@ -104,6 +106,9 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
   });
   const [note, setNote] = useState(editing?.note ?? '');
   const [when, setWhen] = useState(src ? toLocalInput(src.occurredAt) : toLocalInput(new Date().toISOString()));
+  /** 使用者自己改過日期（沒改過的話，連續記帳時日期跟著現在的時間走） */
+  const whenTouched = useRef(false);
+  const [flash, showFlash] = useFlash();
   const [marks, setMarks] = useState<Marks>({});
   const [sel, setSel] = useState<number | null>(null);
   /** 2.5：先點膠囊（還沒打數字時）＝選好標記，之後打的數字（沒有自己標記的）都套用它 */
@@ -361,7 +366,41 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
     setExpr(next);
   };
 
-  const onOk = () => {
+  const onOk = () => submit(false);
+
+  /** 3.6 按下 OK 不能記的原因（長按時講出來；判斷條件就是上面的 valid） */
+  const whyNot = (): string => {
+    if (value === null || amount <= 0) return '先輸入金額';
+    if (!isTransfer && (!cat || cat.type !== mode)) return '請選分類';
+    if (isTransfer && accountId && accountId === toAccountId) return '來源和目的不能相同';
+    if (plan && !plan.ok) return plan.error;
+    return '請選帳戶';
+  };
+
+  /** 3.6 長按 OK：立即記下這一筆並留在記帳頁，接著記下一筆。和短按是同一段存檔程式 */
+  const onOkHold = () => {
+    if (!valid || value === null) return showToast(whyNot());
+    submit(true);
+  };
+
+  /** 長按記完：金額與備註清空；帳戶、分類、日期、膠囊維持剛剛的選擇 */
+  const keepGoing = (rich: ToastRich | undefined) => {
+    // 整筆都掛同一個膠囊 → 下一筆繼續掛著；只掛部分數字的拆帳就不帶過去
+    const used = terms.filter(canMark).map((t) => effMarks[t.index]);
+    setPickMark(marksOn && used.length > 0 && used[0] && used.every((m) => m === used[0]) ? used[0] : pickMark);
+    setExpr('');
+    setNote('');
+    setMarks({});
+    setSel(null);
+    if (!whenTouched.current) setWhen(toLocalInput(new Date().toISOString()));
+    saving.current = false;
+    hideToast();
+    vibrate(LONG_OK.vibrateMs);
+    if (rich) showFlash(rich);
+  };
+
+  /** 記一筆（短按、長按共用）。keep＝記完留在記帳頁 */
+  const submit = (keep: boolean) => {
     if (!valid || value === null || saving.current) return;
     const ce = hasOperator(clean) ? clean : undefined;
     if (editing) {
@@ -411,8 +450,10 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
           occurredAt: fromLocalInput(when),
         });
         updateData(() => r.data);
+        const rich = toastRich('已轉帳', r.data, r.data.transactions.filter((t) => t.id === r.id));
+        if (keep) return keepGoing(rich);
         closeOverlay();
-        showHoldToast('已轉帳一筆', () => holdDelete([r.id]), toastRich('已轉帳', r.data, r.data.transactions.filter((t) => t.id === r.id)));
+        showHoldToast('已轉帳一筆', () => holdDelete([r.id]), rich);
       } catch (e) {
         saving.current = false;
         showToast(e instanceof OpError ? e.message : '存檔失敗');
@@ -439,8 +480,10 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
     try {
       const r = addTransactions(getState().data, inputs);
       updateData(() => r.data);
+      const rich = toastRich('已記', r.data, r.data.transactions.filter((t) => r.ids.includes(t.id)));
+      if (keep) return keepGoing(rich);
       closeOverlay();
-      showHoldToast(r.ids.length === 1 ? '已記一筆' : `已記 ${r.ids.length} 筆`, () => holdDelete(r.ids), toastRich('已記', r.data, r.data.transactions.filter((t) => r.ids.includes(t.id))));
+      showHoldToast(r.ids.length === 1 ? '已記一筆' : `已記 ${r.ids.length} 筆`, () => holdDelete(r.ids), rich);
     } catch (e) {
       saving.current = false;
       showToast(e instanceof OpError ? e.message : '存檔失敗');
@@ -615,7 +658,11 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
           <input
             type="datetime-local"
             value={when}
-            onInput={(e) => e.currentTarget.value && setWhen(e.currentTarget.value)}
+            onInput={(e) => {
+              if (!e.currentTarget.value) return;
+              whenTouched.current = true;
+              setWhen(e.currentTarget.value);
+            }}
           />
         </label>
         <div ref={exprRef} class={`expr-cell ${mode}`} style={{ flexGrow: row[0] }}>
@@ -688,7 +735,7 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
       {/* 備註輸入時計算機讓位給系統鍵盤：holdHide＝看不見但先佔著位置，等視窗變矮才真的拿掉；holdShow／hidden＝不顯示（鍵盤收起、視窗變高後才放回來） */}
       {(kb.phase === 'show' || kb.phase === 'holdHide') && (
         <div class={`calc-slot${kb.phase === 'holdHide' ? ' hold' : ''}`}>
-          <Calculator onKey={onKey} onOk={onOk} okLabel="OK" okDisabled={!valid || value === null} />
+          <Calculator onKey={onKey} onOk={onOk} onOkHold={editing ? undefined : onOkHold} okLabel="OK" okDisabled={!valid || value === null} />
         </div>
       )}
 
@@ -697,6 +744,8 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
           <Icon name={CHIP_ICON[drag.mark]} size={16} /> {MARK_LABEL[drag.mark]}
         </div>
       )}
+
+      {flash && <AmountFlash key={flash.id} flash={flash} />}
 
       {sheet === 'account' && <AccountPicker layoutToggle title="選擇帳戶" value={accountId} onPick={pickAccount} onClose={() => setSheet(null)} />}
       {sheet === 'from' && <AccountPicker layoutToggle title="從哪個帳戶" value={accountId} onPick={setAccountId} onClose={() => setSheet(null)} />}

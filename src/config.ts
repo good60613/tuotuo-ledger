@@ -309,6 +309,16 @@ export const COLLAPSE_HEAD = {
   animMs: 200,
 } as const;
 
+/**
+ * 3.6 記帳頁長按 OK 立即記一筆。
+ * 按住 tapMaxMs 內放開＝一般短按；超過 tapMaxMs 但不到 holdMs 放開＝取消；按滿 holdMs＝記下去。
+ * chargeDelayMs 之後才開始畫進度框（短按不會閃一下）；movePx＝手指移開超過這麼遠就取消。
+ */
+export const LONG_OK = { tapMaxMs: 250, holdMs: 500, chargeDelayMs: 100, vibrateMs: 35, movePx: 24 } as const;
+
+/** 3.6 記完浮現的金額（記帳頁的小提示、首頁金額卡）：漸入、停留、漸出（毫秒） */
+export const AMOUNT_FLASH = { inMs: 300, stayMs: 900, outMs: 300 } as const;
+
 /** 3.6 圓餅圖：太小的分類至少畫這麼寬（占整圈比例）；所有「撐寬」的小塊加起來最多占 minTotalCap */
 export const DONUT = { minRatio: 0.012, minTotalCap: 0.5, separator: 0.8, fadeA: 0.8, fadeB: 0.45 };
 

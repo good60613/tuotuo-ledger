@@ -142,7 +142,7 @@ html[data-style="liquid"] .btn.owed-btn { box-shadow: inset 0 1px 0 rgba(255, 25
 html[data-style="liquid"] .btn.secondary { box-shadow: var(--liq-hi); }
 html[data-style="liquid"] .btn:disabled { box-shadow: none; }
 html[data-style="liquid"] .calc-key.ok { box-shadow: 0 0 18px var(--glow); }
-html[data-style="liquid"] .calc-key.ok:disabled { box-shadow: none; }
+html[data-style="liquid"] .calc-key.ok.off { box-shadow: none; }
 /* 紀錄列：半透明＋亮邊（背景、邊框、陰影用低優先權，選取／報帳／預算／拖曳狀態照常蓋過去） */
 :where(html[data-style="liquid"]) .tx-card { background: var(--liq-fill-strong); border-color: var(--liq-edge); border-width: 1px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55); }
 
