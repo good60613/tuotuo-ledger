@@ -13,10 +13,10 @@ describe('範例資料', () => {
       expect(spendableTotal(d, now), now.toDateString()).toBe(30000);
     }
   });
-  it('深夜 0:30 安裝也沒有未來的紀錄', () => {
+  it('深夜 0:30 安裝也沒有未來的紀錄（定期建好的預算除外：日期是真正的扣款日）', () => {
     const now = new Date(2026, 10, 21, 0, 30);
     const d = sampleData(now);
-    expect(d.transactions.every((t) => t.occurredAt <= now.toISOString())).toBe(true);
+    expect(d.transactions.filter((t) => !t.recurringId).every((t) => t.occurredAt <= now.toISOString())).toBe(true);
   });
   it('標記為範例、平均／日打開', () => {
     const s = sampleData().settings;

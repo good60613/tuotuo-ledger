@@ -7,7 +7,6 @@ import { saveData, requestPersistence, deviceStorage } from './data/storage';
 import { sampleData } from './data/seed';
 import { TOAST_MS, TOAST_EXIT_MS, TRANSITION, RECURRING_CHECK_MS } from './config';
 import { postDueRecurring } from './data/recurring';
-import { postDueFixedBudgets } from './data/fixedBudget';
 import { makeFlash, FLASH_TOTAL_MS, type Flash } from './components/AmountFlash';
 import { boot, ensureDailySnapshot, loadSnapshotData, replaceWithSnapshot, type BlockReason } from './data/boot';
 import type { SnapshotReason } from './data/snapshots';
@@ -398,18 +397,15 @@ export function returnJump() {
 }
 
 /**
- * 定期扣款自動記帳（補強批）：打開 App、回到前景、每隔一段時間各檢查一次。
- * 補記日期是原本的扣款日，同一項同一月只記一次（見 data/recurring.ts）。
+ * 定期（3.6.2）：打開 App、回到前景、跨日、每隔一段時間各檢查一次，時間到了建未付預算。
+ * 補建日期是原本的日期，同一條同一次只建一次（見 data/recurring.ts）。
  */
 export function runRecurring(now: Date = new Date()) {
   if (state.blocked) return;
   const r = postDueRecurring(state.data, now);
-  // 3.6 固定預算：到日期自動長出未付預算
-  const f = postDueFixedBudgets(r.posted.length ? r.data : state.data, now);
-  if (f.data === state.data) return;
-  updateData(() => f.data);
-  const msg = [r.posted.length ? `已自動記 ${r.posted.length} 筆定期扣款` : '', f.posted.length ? `固定預算長出 ${f.posted.length} 筆` : ''].filter(Boolean).join('；');
-  if (msg) showToast(msg);
+  if (r.data === state.data) return;
+  updateData(() => r.data);
+  if (r.posted.length) showToast(`定期建了 ${r.posted.length} 筆預算`);
 }
 
 /** 3.6 App 一直開著跨過 0 點：馬上補跑自動記帳並重畫 */

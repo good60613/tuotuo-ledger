@@ -1,12 +1,12 @@
 // 舊資料升級：讀取手機資料、匯入備份時都會經過這裡，舊版資料自動補成新格式。
-// 一版一版往上升：v1 → v2 → v3 → v4 → v5 → v6 → v7。
+// 一版一版往上升：v1 → v2 → v3 → v4 → v5 → v6 → v7 → v8。
 import type { Account, AppData, Category, Transaction } from './types';
 import { DATA_VERSION } from './types';
 import { SETTLE } from '../config';
 import { normalizeBudgets } from './budget';
 import { normalizeOwed } from './owed';
 import { normalizeRecurring } from './recurring';
-import { normalizeFixedBudgets } from './fixedBudget';
+import { monthKey, shiftPeriod } from './calc';
 import { DEFAULT_COLOR, MISSING_ICON, isColorKey, withAccountIcon } from '../categoryStyle';
 import { emojiToIcon } from './emojiIcons';
 
@@ -76,6 +76,66 @@ function v6to7(d: AnyData): AnyData {
   return { ...d, version: 7, categories };
 }
 
+/** 3.6 固定預算的舊格式（只在 v7 → v8 搬資料時用） */
+interface OldFixedBudget {
+  id: string;
+  name: string;
+  amount: number;
+  day: number;
+  categoryId: string;
+  accountId: string;
+  enabled: boolean;
+  order: number;
+  nextMonth: string;
+  createdAt: string;
+}
+
+/**
+ * v7 → v8（3.6.2）：定期扣款＋固定預算合併成一張「定期」清單（PK 2026-12-05）。
+ * - 舊的定期扣款 → 類型＝扣款；舊總開關（settings.recurringEnabled）是關的 → 每條扣款都設成關；總開關拿掉。
+ * - 3.6 固定預算 → 類型＝預算、每月；其餘欄位照搬（nextMonth 意思一樣：下一次要處理的月份）。
+ * - 固定預算長出來的預算（fixedBudgetId）→ 改掛 recurringId＋recurringMonth，接上新規則（不堆疊照算）。
+ *   recurringMonth＝那筆的月份，但不晚於規則已經處理過的最後一個月（避免還沒到的月份被當成處理過）。
+ * - 已經自動記過的扣款支出原封不動；它們的 recurringId@recurringMonth 讓同一期不會再建預算。
+ */
+function v7to8(d: AnyData): AnyData {
+  const raw = d as AnyData & { fixedBudgets?: unknown; settings: AnyData['settings'] & { recurringEnabled?: unknown } };
+  const { recurringEnabled, ...settings } = raw.settings;
+  const allOff = recurringEnabled === false;
+  const charges = (Array.isArray(d.recurring) ? d.recurring : []).map((r) => ({ ...r, kind: 'charge' as const, enabled: !allOff }));
+  const used = new Set(charges.map((r) => r.id));
+  const fixed = (Array.isArray(raw.fixedBudgets) ? raw.fixedBudgets : []) as OldFixedBudget[];
+  const idMap = new Map<string, string>();
+  const nextOf = new Map<string, string>();
+  let order = charges.reduce((m, r) => Math.max(m, typeof r.order === 'number' ? r.order : 0), -1) + 1;
+  const budgets = fixed
+    .filter((f) => f && typeof f === 'object' && typeof f.id === 'string' && f.id)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map((f) => {
+      let id = f.id;
+      while (used.has(id)) id = `${id}-b`;
+      used.add(id);
+      idMap.set(f.id, id);
+      if (typeof f.nextMonth === 'string') nextOf.set(f.id, f.nextMonth);
+      return { ...f, id, kind: 'budget' as const, enabled: f.enabled === true, order: order++ };
+    });
+  const transactions = Array.isArray(d.transactions)
+    ? d.transactions.map((t) => {
+        const old = t as Transaction & { fixedBudgetId?: string };
+        if (old.fixedBudgetId === undefined) return t;
+        const { fixedBudgetId, ...rest } = old;
+        const id = idMap.get(fixedBudgetId);
+        if (!id) return rest as Transaction;
+        let m = monthKey(t.occurredAt);
+        const next = nextOf.get(fixedBudgetId);
+        if (next && /^\d{4}-(0[1-9]|1[0-2])$/.test(next) && m >= next) m = shiftPeriod(next, -1);
+        return { ...rest, recurringId: id, recurringMonth: m, ...(rest.budget ? { recurringKind: 'budget' as const } : {}) } as Transaction;
+      })
+    : d.transactions;
+  const { fixedBudgets: _f, ...base } = raw;
+  return { ...base, version: 8, settings, transactions, recurring: [...charges, ...budgets] as AnyData['recurring'] };
+}
+
 
 /** 我先付標記只能掛在報帳類紀錄上；亂填的值拿掉 */
 function fixAdvance(t: Transaction): Transaction {
@@ -122,8 +182,9 @@ export function migrate(raw: unknown): AppData {
   if (d.version === 4) d = v4to5(d);
   if (d.version === 5) d = v5to6(d);
   if (d.version === 6) d = v6to7(d);
+  if (d.version === 7) d = v7to8(d);
   const accounts = d.accounts.map(withAccountIcon);
   const categories = d.categories.map(fixCategory);
   const transactions = Array.isArray(d.transactions) ? d.transactions.map((t) => fixAdvance(fixBudget(t))) : d.transactions;
-  return normalizeFixedBudgets(normalizeRecurring(normalizeOwed(normalizeBudgets({ ...d, version: DATA_VERSION, accounts, categories, transactions } as AppData))));
+  return normalizeRecurring(normalizeOwed(normalizeBudgets({ ...d, version: DATA_VERSION, accounts, categories, transactions } as AppData)));
 }

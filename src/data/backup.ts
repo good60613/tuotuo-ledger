@@ -10,6 +10,8 @@
 //   - 2.1 起資料版本 7：帳戶多了 icon、iconStyle，分類 icon 改存圖示名稱；兩種備份都會帶。
 //     舊版 App（2.0.x，資料版本 6）讀不了版本 7 的檔案。
 //   - 3.6：多了可有可無的 fixedBudgets（固定預算）與紀錄上的 fixedBudgetId；資料版本仍是 7，舊備份照常匯入。
+//   - 3.6.2 起資料版本 8：定期扣款與固定預算合併在 recurring（多 kind、enabled），fixedBudgets 拿掉、總開關拿掉。
+//     3.5、3.6 的備份匯入時自動搬（見 migrate.ts 的 v7to8）。舊版 App（3.6.x 以前，資料版本 7）讀不了版本 8 的檔案。
 // 舊版備份檔（第一、二批）沒有 type 與 fileVersion，一律當完整備份。
 import type { Account, AppData, Category, CategoryType, Transaction } from './types';
 import { migrate } from './migrate';
@@ -17,7 +19,6 @@ import { normalizeBatches } from './ops';
 import { normalizeBudgets } from './budget';
 import { normalizeOwed } from './owed';
 import { laterNext } from './recurring';
-import { laterFixedNext } from './fixedBudget';
 
 export const BACKUP_FILE_VERSION = 2;
 
@@ -192,18 +193,15 @@ export function applySettingsImport(
   const settings = { ...incoming.settings };
   if (settings.defaultReimburseAccountId && !ids.has(settings.defaultReimburseAccountId)) settings.defaultReimburseAccountId = null;
   if (settings.lastUsedAccountId && !ids.has(settings.lastUsedAccountId)) settings.lastUsedAccountId = null;
-  // 定期扣款：同一項在現在的資料裡已經扣到比較後面的月份 → 用比較後面的，避免舊設定檔讓已扣過的月份再扣一次
+  // 定期：同一條在現在的資料裡已經處理到比較後面的那一次 → 用比較後面的，避免舊設定檔讓已扣過的月份再扣一次
   // （3.x）週期可能不同（每週／每月／每年），比較交給 laterNext
   const curById = new Map((current.recurring ?? []).map((r) => [r.id, r]));
   const recurring = (incoming.recurring ?? []).map((r) => {
     const c = curById.get(r.id);
     return c ? laterNext(r, c) : r;
   });
-  // 固定預算（3.6）：同理用比較後面的月份；舊設定檔沒有這個欄位＝保留現在的固定預算
-  const curFixed = new Map((current.fixedBudgets ?? []).map((f) => [f.id, f]));
-  const fixedBudgets = incoming.fixedBudgets ? incoming.fixedBudgets.map((f) => laterFixedNext(f, curFixed.get(f.id))) : current.fixedBudgets;
+  // （3.6.2）定期扣款與定期預算在同一張清單，同一套比較
   const merged: AppData = { ...incoming, recurring, settings, transactions };
-  if (fixedBudgets) merged.fixedBudgets = fixedBudgets;
   const data = normalizeOwed(normalizeBudgets(normalizeBatches(merged)));
   return { data, removedSelfTransfers: removed };
 }

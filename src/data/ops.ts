@@ -205,12 +205,11 @@ export function updateTransaction(data: AppData, id: string, input: TxInput): Ap
     if (input.source === undefined && old.source && next.type === old.type) next.source = old.source;
     // 編輯時不重新拆帳：拆帳群組保留；金額沒改才保留原本的算式（改了金額，舊算式就對不上了）
     next.splitId = old.splitId;
-    // 固定預算長出來的那筆：改內容後只要還是預算，就仍記得是哪一條（避免又長一筆）
-    if (old.fixedBudgetId && next.budget) next.fixedBudgetId = old.fixedBudgetId;
-    // 定期扣款自動記的那筆：改帳戶、金額後仍記得是哪一項哪個月（避免補記時重複）
+    // 定期建出來的預算、3.6 以前自動記的支出：改帳戶、金額後仍記得是哪一條哪一次（避免又建一筆）
     if (old.recurringId && next.type === 'expense') {
       next.recurringId = old.recurringId;
       next.recurringMonth = old.recurringMonth;
+      if (old.recurringKind && next.budget) next.recurringKind = old.recurringKind;
     }
     if (input.calcExpr === undefined && input.amount === old.amount) {
       next.calcExpr = old.calcExpr;
@@ -387,14 +386,11 @@ export function removeAccount(data: AppData, accountId: string, how: RemoveMode)
   const settings = { ...data.settings };
   if (settings.defaultReimburseAccountId === accountId) settings.defaultReimburseAccountId = null;
   if (settings.lastUsedAccountId === accountId) settings.lastUsedAccountId = null;
-  // 定期扣款：紀錄搬到哪個帳戶，扣款帳戶就跟著搬；刪紀錄的話留著，設定頁會提醒重新選帳戶（不自動記）
+  // 定期：紀錄搬到哪個帳戶，規則的帳戶就跟著搬；刪紀錄的話留著，定期清單會提醒重新選帳戶（不建）
   const recurring = how.mode === 'deleteRecords'
     ? data.recurring
     : data.recurring.map((r) => (r.accountId === accountId ? { ...r, accountId: how.targetId } : r));
   const next: AppData = { ...data, recurring, settings, accounts: data.accounts.filter((a) => a.id !== accountId), transactions: txs };
-  // 固定預算：比照定期扣款
-  if (data.fixedBudgets && how.mode !== 'deleteRecords')
-    next.fixedBudgets = data.fixedBudgets.map((f) => (f.accountId === accountId ? { ...f, accountId: how.targetId } : f));
   return normalizeOwed(normalizeBudgets(normalizeBatches(next)));
 }
 
@@ -427,8 +423,6 @@ export function removeCategory(data: AppData, categoryId: string, how: RemoveMod
     ? data.recurring
     : data.recurring.map((r) => (r.categoryId === categoryId ? { ...r, categoryId: how.targetId } : r));
   const next: AppData = { ...data, recurring, categories: data.categories.filter((c) => c.id !== categoryId), transactions: txs };
-  if (data.fixedBudgets && how.mode !== 'deleteRecords')
-    next.fixedBudgets = data.fixedBudgets.map((f) => (f.categoryId === categoryId ? { ...f, categoryId: how.targetId } : f));
   return normalizeOwed(normalizeBudgets(normalizeBatches(next)));
 }
 

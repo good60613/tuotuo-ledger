@@ -3,6 +3,7 @@ import type { Account, AppData, Category, NoteTag, Transaction } from './types';
 import { DATA_VERSION } from './types';
 import { SETTLE, SAMPLE } from '../config';
 import { firstMonthFrom } from './recurring';
+import { chargeDate, shiftPeriod } from './calc';
 import { withAccountIcon, type CategoryColorKey } from '../categoryStyle';
 
 export function emptyData(): AppData {
@@ -70,8 +71,9 @@ function defaultTags(): NoteTag[] {
 
 /**
  * 範例資料（3.0 重做，新手教學用）：一般帳戶三張、數字整齊。
- * 剩餘可用固定是 $30,000：一般帳戶合計 33,750 －預算 3,000 －定期扣款 390 －朋友先付 360。
- * 定期扣款訂在結算日前一天（4 號），不管哪天安裝都落在這一期；扣款日當天自動記帳時，預留改成真的支出，剩餘可用一樣不變。
+ * 剩餘可用固定是 $30,000：一般帳戶合計 33,750 －預算 3,000 －定期扣款建出來的預算 390 －朋友先付 360。
+ * 定期扣款訂在結算日前一天（4 號），不管哪天安裝都落在這一期；這一期的那筆預算直接先建好（3.6.2：定期＝自動建預算），
+ * 下一次從下個月開始，所以不管哪天安裝，剩餘可用都一樣。
  */
 export function sampleData(now: Date = new Date()): AppData {
   const d = emptyData();
@@ -118,11 +120,20 @@ export function sampleData(now: Date = new Date()): AppData {
     tx({ type: 'expense', amount: 55, accountId: 'a-cash', categoryId: 'c-e3', note: '711', occurredAt: hoursAgo(1) }),
     tx({ type: 'valuation', amount: 41000, accountId: 'a-0050', note: '', occurredAt: daysAgo(3, 15) }),
   ];
+  const rKey = firstMonthFrom(SAMPLE.recurringDay, now);
   d.recurring = [
     {
-      id: 'r-sample', name: '影音訂閱', amount: 390, day: SAMPLE.recurringDay, categoryId: 'c-e7', accountId: 'a-salary',
-      order: 0, nextMonth: firstMonthFrom(SAMPLE.recurringDay, now), createdAt: now.toISOString(),
+      id: 'r-sample', kind: 'charge', enabled: true, name: '影音訂閱', amount: 390, day: SAMPLE.recurringDay, categoryId: 'c-e7', accountId: 'a-salary',
+      order: 0, nextMonth: shiftPeriod(rKey, 1), createdAt: now.toISOString(),
     },
   ];
+  // 這一期的定期扣款已經建成預算（日期＝真正的扣款日）
+  d.transactions.push(
+    tx({
+      type: 'expense', amount: 390, accountId: 'a-salary', categoryId: 'c-e7', note: '影音訂閱', budget: true, budgetStatus: 'pending',
+      recurringId: 'r-sample', recurringMonth: rKey, recurringKind: 'charge',
+      occurredAt: chargeDate(SAMPLE.recurringDay, rKey).toISOString(), createdAt: now.toISOString(),
+    }),
+  );
   return d;
 }

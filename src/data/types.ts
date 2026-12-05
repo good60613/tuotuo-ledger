@@ -97,10 +97,13 @@ export interface Transaction {
   budgetOfId?: string;
   /** 定期扣款（補強批，v6）自動記的支出：是哪一項定期扣款 */
   recurringId?: string;
-  /** 定期扣款自動記的支出：是哪一次的扣款（格式同 Recurring.nextMonth），同一項同一次只記一次 */
+  /**
+   * 是哪一次（格式同 Recurring.nextMonth）。同一項同一次只會有一筆：
+   * 3.6 以前自動記的支出、3.6.2 起「定期」建出來的預算，都用 recurringId＋recurringMonth 對帳。
+   */
   recurringMonth?: string;
-  /** 固定預算（3.6）自動長出來的預算：是哪一條固定預算。舊資料沒有這欄＝不是 */
-  fixedBudgetId?: string;
+  /** 3.6.2「定期」建出來的預算是哪一種（小記號用；規則刪掉後也看得出來）。只有預算紀錄有 */
+  recurringKind?: RecurringKind;
   /** 調整紀錄的方向：up＝實際比帳上多，down＝實際比帳上少 */
   adjustDir?: 'up' | 'down';
   /**
@@ -155,8 +158,6 @@ export interface Settings {
   theme?: ThemeMode;
   /** 我先付／朋友付功能開關，缺值＝開啟。判斷一律用 features.ts 的 advanceOwedOn() */
   advanceOwedEnabled?: boolean;
-  /** 定期扣款開關（補強批），缺值＝開啟。判斷一律用 features.ts 的 recurringOn() */
-  recurringEnabled?: boolean;
   /** 毛玻璃效果（2.1），缺值＝開啟。判斷一律用 features.ts 的 glassOn() */
   glass?: boolean;
   /**
@@ -198,83 +199,64 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 /** UI 風格 id（見 src/uiStyle.ts） */
 export type UiStyleId = 'glass' | 'flat' | 'paper' | 'pixel' | 'liquid';
 
-/** 定期扣款週期（3.x）：每週／每月／每年。缺值＝每月（舊資料、舊備份不用升版） */
+/** 3.6.2「定期」的種類：charge＝定期扣款（扣款日前一天建預算，每期各一筆）、budget＝定期預算（設定日當天建，同一條最多一筆未付） */
+export type RecurringKind = 'charge' | 'budget';
+/** 定期週期（3.x）：每週／每月／每年。缺值＝每月 */
 export type RecurringFreq = 'week' | 'month' | 'year';
 /** 定期扣款「在哪取消」（3.x）：應用商城／App 內／網頁／其他；缺值＝沒填 */
 export type CancelVia = 'store' | 'app' | 'web' | 'other';
 
 /**
- * 定期扣款（補強批，v6）：固定金額的週期性訂閱（HBO、Spotify）。
- * 每月：day 號扣；每週：weekday 那天扣；每年：monthOfYear 月 day 號扣。
- * 當月沒有那天（例如 31 號遇到 11 月、2/29 遇到平年）就在當月最後一天扣。
+ * 定期（3.6.2 起：定期扣款＋3.6 固定預算合併，見 data/recurring.ts）。兩種都只做一件事：時間到了建一筆未付預算。
+ * 每月：day 號；每週：weekday 那天；每年：monthOfYear 月 day 號。
+ * 當月沒有那天（例如 31 號遇到 11 月、2/29 遇到平年）＝當月最後一天。
  */
 export interface Recurring {
   id: string;
+  /** 種類（資料第 8 版起一定有） */
+  kind: RecurringKind;
+  /** 這條自己的開關（資料第 8 版起一定有；取代舊的總開關） */
+  enabled: boolean;
   name: string;
-  /** 每次扣的金額（正整數元） */
+  /** 每次的金額（正整數元） */
   amount: number;
   /** 週期（3.x），缺值＝每月。判斷一律用 calc.ts 的 freqOf() */
   freq?: RecurringFreq;
-  /** 每週：星期幾扣（0＝日…6＝六） */
+  /** 每週：星期幾（0＝日…6＝六） */
   weekday?: number;
-  /** 每年：幾月扣（1～12），搭配 day */
+  /** 每年：幾月（1～12），搭配 day */
   monthOfYear?: number;
-  /** 每月／每年：幾號扣（1～31）；每週不用（存 1） */
+  /** 每月／每年：幾號（1～31）；每週不用（存 1） */
   day: number;
-  /** 在哪取消（3.x，只是記給自己看，不影響金額） */
+  /** 在哪取消（3.x，只有定期扣款用；只是記給自己看，不影響金額） */
   cancelVia?: CancelVia;
   /** 其他備註（3.x，例如取消網址） */
   cancelNote?: string;
   /** 支出分類 */
   categoryId: string;
-  /** 預設扣款帳戶 */
+  /** 預算掛在哪個一般帳戶（3.6.2 起兩種都只能是一般帳戶；付款時可以改從別的帳戶付） */
   accountId: string;
   order: number;
   /**
-   * 下一次要自動記帳的那一次（欄位名沿用舊的，內容依週期：每月 'YYYY-MM'、每年 'YYYY'、每週那天 'YYYY-MM-DD'）。
-   * 比它早的都已經處理過，不會再記，所以 App 很久沒開、補記時也不會重複。
+   * 下一次要處理的那一次（欄位名沿用舊的，內容依週期：每月 'YYYY-MM'、每年 'YYYY'、每週那天 'YYYY-MM-DD'）。
+   * 比它早的都已經處理過，只往前走，所以 App 很久沒開、補建時也不會重複。
    */
   nextMonth: string;
   createdAt: string;
 }
 
-/**
- * 固定預算（3.6）：每月 day 號自動長出一筆未付預算（見 data/fixedBudget.ts）。
- * 當月沒有那天就在當月最後一天長。
- */
-export interface FixedBudget {
-  id: string;
-  name: string;
-  /** 金額（正整數元） */
-  amount: number;
-  /** 每月幾號長出來（1～31） */
-  day: number;
-  /** 支出分類 */
-  categoryId: string;
-  /** 掛在哪個一般帳戶（和手動預算一樣） */
-  accountId: string;
-  /** 開關：關掉時到日期不長 */
-  enabled: boolean;
-  order: number;
-  /** 下一次要處理的月份 'YYYY-MM'；只往前走 */
-  nextMonth: string;
-  createdAt: string;
-}
-
 export interface AppData {
-  version: 7;
+  version: 8;
   accounts: Account[];
   transactions: Transaction[];
   categories: Category[];
   noteTags: NoteTag[];
-  /** 定期扣款清單（v6）；舊資料、舊備份沒有＝空的 */
+  /** 定期清單（v6 起；v8 起定期扣款與 3.6 固定預算合併在這裡，用 kind 分） */
   recurring: Recurring[];
-  /** 固定預算清單（3.6）；缺值＝沒有。可有可無的欄位，資料版本不升 */
-  fixedBudgets?: FixedBudget[];
   settings: Settings;
 }
 
-export const DATA_VERSION = 7;
+export const DATA_VERSION = 8;
 
 /** 不需要分類的紀錄來源（投資配息、費用、儲蓄利息） */
 export const TX_SOURCE_NO_CATEGORY = ['invest-dividend', 'invest-fee', 'saving-interest'];
