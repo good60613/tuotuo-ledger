@@ -54,7 +54,8 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- 下半：剩餘可用（大）＋今日、本月支出（小）＋角落圖示 -->
+    <!-- 下半：剩餘可用（大）＋今日、本月支出（小）＋角落圖示。
+         3.6.2：左右各佔一半、整塊可點：左半（剩餘可用）＝開首頁、右半（圖示、今日、本月）＝快速記帳 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -63,9 +64,11 @@
         android:gravity="bottom">
 
         <LinearLayout
+            android:id="@+id/widget_left_area"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
+            android:gravity="bottom"
             android:orientation="vertical">
 
             <TextView
@@ -87,10 +90,12 @@
         </LinearLayout>
 
         <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:id="@+id/widget_right_area"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
             android:orientation="vertical"
-            android:gravity="end">
+            android:gravity="end|bottom">
 
             <ImageView
                 android:id="@+id/widget_icon"
