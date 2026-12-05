@@ -101,8 +101,8 @@ export function barSnapshot(d: AppData, now: Date = new Date()): BarSnapshot {
   };
 }
 
-/** 從通知欄、小工具點進來要去哪裡 */
-export type NavTarget = 'entry' | 'todo' | 'detail' | 'search';
+/** 從通知欄、小工具點進來要去哪裡（3.6.2 加 homepage：小工具點左半邊＝回首頁） */
+export type NavTarget = 'entry' | 'todo' | 'detail' | 'search' | 'homepage';
 
 interface LedgerWidgetPlugin {
   update(opts: { json: string }): Promise<void>;

@@ -30,7 +30,7 @@ public class MainActivity extends BridgeActivity {
         if (target == null) return;
         intent.removeExtra(LedgerWidgetProvider.EXTRA_NAV);
         // 點通知本體（home）只是打開 App，不用跳頁
-        if (target.equals("entry") || target.equals("todo") || target.equals("detail") || target.equals("search")) {
+        if (target.equals("entry") || target.equals("todo") || target.equals("detail") || target.equals("search") || target.equals("homepage")) {
             LedgerWidgetPlugin.notifyNav(target);
         }
     }

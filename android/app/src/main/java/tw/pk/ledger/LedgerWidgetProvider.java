@@ -99,19 +99,27 @@ public class LedgerWidgetProvider extends AppWidgetProvider {
         render(ctx, mgr, id);
     }
 
+    /** 打開 App 到某個畫面。requestCode 要各自不同，否則 Android 會把同一種 Intent 當成同一個、目的地被蓋掉 */
+    private static PendingIntent openApp(Context ctx, String target, int requestCode) {
+        Intent open = new Intent(ctx, MainActivity.class);
+        open.setAction(Intent.ACTION_MAIN);
+        open.addCategory(Intent.CATEGORY_LAUNCHER);
+        open.putExtra(EXTRA_NAV, target);
+        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(ctx, requestCode, open,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     private static void render(Context ctx, AppWidgetManager mgr, int id) {
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_ledger);
         Resources res = ctx.getResources();
 
-        // 點其他地方：打開 App 的新增記帳（App 已在背景時，MainActivity 會叫網頁端開記帳畫面）
-        Intent open = new Intent(ctx, MainActivity.class);
-        open.setAction(Intent.ACTION_MAIN);
-        open.addCategory(Intent.CATEGORY_LAUNCHER);
-        open.putExtra(EXTRA_NAV, "entry");
-        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent pi = PendingIntent.getActivity(ctx, 0, open,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        v.setOnClickPendingIntent(R.id.widget_root, pi);
+        // 3.6.2 點擊分區：資訊區右半（圖示、今日、本月）＝快速記帳；左半（剩餘可用）＝打開到首頁。
+        // 兩塊各佔資訊區一半、整塊都能點；邊框留白處照舊＝快速記帳。App 已在背景時，MainActivity 會叫網頁端換畫面。
+        PendingIntent entry = openApp(ctx, "entry", 0);
+        v.setOnClickPendingIntent(R.id.widget_root, entry);
+        v.setOnClickPendingIntent(R.id.widget_right_area, entry);
+        v.setOnClickPendingIntent(R.id.widget_left_area, openApp(ctx, "homepage", 2));
 
         // 點條碼區：複製載具碼（交給自己的接收器，不開 App）
         Intent copy = new Intent(ctx, LedgerWidgetProvider.class);

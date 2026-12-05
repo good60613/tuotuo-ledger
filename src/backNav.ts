@@ -90,7 +90,8 @@ export async function goHomeFromWidget(wait = (ms: number) => new Promise((r) =>
 
 /**
  * 從桌面小工具（條碼區以外）、通知欄的按鈕點進來（2.3）：
- * - entry：開「新增記帳」（支出分頁）；todo／detail：換到待辦頁／明細頁；search：明細頁並直接打開搜尋。
+ * - entry：開「新增記帳」（支出分頁）；todo／detail：換到待辦頁／明細頁；search：明細頁並直接打開搜尋；
+ *   homepage（3.6.2 小工具左半邊）：回首頁就好（首頁設成明細頁的人回明細頁）。
  * 先等資料讀好（冷啟動時網頁剛載入）；確認視窗、選單、其他疊層照 goHomeFromWidget 的規矩收掉。
  * 記帳頁已經開著（可能打到一半）就保留（不清掉、不再多開一個）。
  */
@@ -101,6 +102,7 @@ export async function navFromNative(target: NavTarget, wait = (ms: number) => ne
   }
   if (!getState().ready || getState().blocked) return;
   await goHomeFromWidget(wait);
+  if (target === 'homepage') return;
   const s = getState();
   if (target === 'entry') {
     if (s.overlays[s.overlays.length - 1]?.kind !== 'entry') quickEntry(null);

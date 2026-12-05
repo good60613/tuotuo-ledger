@@ -119,6 +119,14 @@ describe('2.3 通知欄按鈕：待辦、明細、搜尋', () => {
     expect(getState().page).toBe(PAGES.indexOf('待辦'));
   });
 
+  it('3.6.2 小工具左半邊（homepage）：停在別頁、開著疊層時都回首頁，不開記帳頁', async () => {
+    setState({ page: PAGES.indexOf('統計'), overlays: [{ kind: 'sub', ball: 'easycard' }] });
+    await navFromNative('homepage', noWait);
+    expect(getState().page).toBe(HOME_PAGE);
+    expect(getState().overlays.length).toBe(0);
+    expect(getState().searchRequest).toBe(0);
+  });
+
   it('明細：換到明細頁（不要求打開搜尋）', async () => {
     await navFromNative('detail', noWait);
     expect(getState().page).toBe(PAGES.indexOf('明細'));
