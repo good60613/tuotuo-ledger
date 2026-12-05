@@ -63,15 +63,14 @@ function Row({ y, sign, label, color }: { y: number; sign: string; label: string
 /** 剩餘可用的算式 */
 export function FigRemaining() {
   return (
-    <svg class="help-fig" viewBox="0 0 240 204" role="img" aria-label="剩餘可用等於一般帳戶合計，減預算、減定期扣款、減還沒還朋友的錢">
-      <rect x="0" y="0" width="240" height="204" rx="12" fill="var(--bg)" stroke="var(--line)" />
+    <svg class="help-fig" viewBox="0 0 240 170" role="img" aria-label="剩餘可用等於一般帳戶合計，減預算、減還沒還朋友的錢">
+      <rect x="0" y="0" width="240" height="170" rx="12" fill="var(--bg)" stroke="var(--line)" />
       <Row y={10} sign="" label="一般帳戶合計" color="var(--text)" />
       <Row y={44} sign="−" label="未付的預算" color="var(--budget)" />
-      <Row y={78} sign="−" label="定期扣款（這期還沒扣的）" color="var(--expense)" />
-      <Row y={112} sign="−" label="還沒還朋友的錢（先欠）" color="var(--expense)" />
-      <line x1="20" y1="150" x2="220" y2="150" stroke="var(--line)" stroke-width="2" />
-      <rect x="12" y="160" width="216" height="34" rx="10" fill="var(--accent)" />
-      <text x="120" y="183" text-anchor="middle" font-size="16" font-weight="700" fill="var(--on-color, #fff)">＝ 剩餘可用</text>
+      <Row y={78} sign="−" label="還沒還朋友的錢（先欠）" color="var(--expense)" />
+      <line x1="20" y1="116" x2="220" y2="116" stroke="var(--line)" stroke-width="2" />
+      <rect x="12" y="126" width="216" height="34" rx="10" fill="var(--accent)" />
+      <text x="120" y="149"text-anchor="middle" font-size="16" font-weight="700" fill="var(--on-color, #fff)">＝ 剩餘可用</text>
     </svg>
   );
 }

@@ -8,9 +8,8 @@ import { ReimburseTab } from './Reimburse';
 import { BudgetTab } from './BudgetTab';
 import { OwedTab } from './OwedTab';
 import { pendingBudgets } from '../data/budget';
-import { advanceOwedOn, recurringOn } from '../features';
+import { advanceOwedOn } from '../features';
 import { RecurringPanel } from './RecurringSettings';
-import { recurringReserved } from '../data/calc';
 
 export function TodoPage() {
   const s = useAppState();
@@ -20,15 +19,14 @@ export function TodoPage() {
   const advCount = txs.filter((t) => t.reimbursable && t.reimburseKind === 'advance' && t.reimburseStatus === 'pending').length;
   const owedCount = txs.filter((t) => t.type === 'owed' && t.owedStatus !== 'paid').length;
   const budgetCount = pendingBudgets(d).length;
-  const recurCount = recurringOn(d.settings) ? d.recurring.filter((r) => recurringReserved({ ...d, recurring: [r] }) > 0).length : 0;
   const on = advanceOwedOn(d.settings);
   const showAdv = on || txs.some((t) => t.reimburseKind === 'advance');
   const showOwed = on || txs.some((t) => t.type === 'owed');
   const tabs: { key: TodoTab; label: string; count: number }[] = [
     { key: 'reimb', label: '報帳', count: reimbCount },
     ...(showAdv ? [{ key: 'advance' as const, label: '先付', count: advCount }] : []),
-    // 定期扣款（3.x）：從設定搬一個入口到待辦頁，放正中間（PK 定案：不打破左右兩側原本的位置）；數字＝本期還沒扣的項目數
-    { key: 'recurring', label: '扣款', count: recurCount },
+    // 定期（3.6.2）：定期扣款＋定期預算，放正中間（PK 定案：不打破左右兩側原本的位置）；不顯示數字
+    { key: 'recurring', label: '定期', count: 0 },
     ...(showOwed ? [{ key: 'owed' as const, label: '先欠', count: owedCount }] : []),
     { key: 'budget', label: '預算', count: budgetCount },
   ];

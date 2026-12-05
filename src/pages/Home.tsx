@@ -1,6 +1,6 @@
 import { useLayoutEffect, useEffect, useRef, useState } from 'preact/hooks';
-import { useAppState, setState, openOverlay, showToast, jumpPage, TODO_PAGE, PAGES, pageIndex, getState, updateData } from '../store';
-import { allBalances, spendableTotal, totals, periodKey, dayKey, pendingBudgetByAccount, pendingBudgetTotal, pendingOwedTotal, recurringReserved, dailyAllowance, todayQuota } from '../data/calc';
+import { useAppState, setState, openOverlay, showToast, jumpPage, TODO_PAGE, pageIndex, getState, updateData } from '../store';
+import { allBalances, spendableTotal, totals, periodKey, dayKey, pendingBudgetByAccount, pendingBudgetTotal, pendingOwedTotal, dailyAllowance, todayQuota } from '../data/calc';
 import { dailyAvgOn } from '../features';
 import { overdueCount } from '../data/budget';
 import { bankAccounts, accountName } from '../selectors';
@@ -235,17 +235,6 @@ export function HomePage() {
         setState({ todoTab: 'budget' });
         jumpPage(TODO_PAGE);
       },
-    });
-  }
-  // 定期扣款：本期還沒扣、已預留的（比照預算）；點了進設定看清單
-  const recurSum = recurringReserved(d);
-  if (recurSum > 0) {
-    sideItems.push({
-      key: 'recurring',
-      label: '定期扣款',
-      amount: recurSum,
-      tone: 'budget',
-      onClick: () => { setState({ todoTab: 'recurring' }); jumpPage(PAGES.indexOf('待辦')); },
     });
   }
   if (owedSum > 0) {

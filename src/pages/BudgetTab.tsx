@@ -10,7 +10,7 @@ import { accountName, categoryOf } from '../selectors';
 import { TxList } from '../components/TxList';
 import { BottomBar } from '../components/BottomBar';
 import { Sheet } from '../components/Sheet';
-import { FixedBudgetSheet } from '../components/FixedBudgets';
+import { KIND_NAME } from '../data/recurring';
 import { deleteMany, restoreDeleted } from '../data/txMove';
 import { AccountPicker } from '../components/AccountPicker';
 import { openTx } from '../actions';
@@ -29,7 +29,6 @@ export function BudgetTab({ onBar }: { onBar?: (on: boolean) => void }) {
   });
   const [confirmIds, setConfirmIds] = useState<string[] | null>(null);
   const [detail, setDetail] = useState<Transaction | null>(null);
-  const [fixedOpen, setFixedOpen] = useState(false);
 
   const pending = pendingBudgets(d);
   const paid = paidBudgets(d);
@@ -82,7 +81,6 @@ export function BudgetTab({ onBar }: { onBar?: (on: boolean) => void }) {
           <div class="reimb-tools">
             <span class="muted">{multi ? '點選要付款的預算（可多筆）' : '點一筆看詳細；長按可多選'}</span>
             <span class="reimb-tool-btns">
-              <button class="pill-btn small budget" onClick={() => setFixedOpen(true)}>固定預算</button>
               <button
                 class={`pill-btn small budget${multi ? ' on' : ''}`}
                 onClick={() => {
@@ -117,8 +115,6 @@ export function BudgetTab({ onBar }: { onBar?: (on: boolean) => void }) {
           </div>
         </BottomBar>
       )}
-
-      {fixedOpen && <FixedBudgetSheet onClose={() => setFixedOpen(false)} />}
 
       {detail && (
         <BudgetDetail
@@ -186,7 +182,7 @@ function BudgetDetail({ t, onClose, onPay, onRevert, onCancel }: { t: Transactio
       </div>
       {pay && <div class="kv"><span>實際付款</span><span>{money(pay.amount)}（{ymd(new Date(pay.occurredAt))}）</span></div>}
       {pay && pay.accountId !== t.accountId && <div class="kv"><span>付款帳戶</span><span>{accountName(d, pay.accountId)}</span></div>}
-      {t.fixedBudgetId && <div class="kv"><span>來源</span><span>固定預算</span></div>}
+      {t.recurringKind && <div class="kv"><span>來源</span><span>{KIND_NAME[t.recurringKind]}</span></div>}
       {t.note && <div class="kv-note">{t.note}</div>}
       {!isPaid && <button class="add-row budget-cancel" onClick={onCancel}>沒用到，取消這筆（額度放回剩餘可用）</button>}
       <div class="dialog-btns">
