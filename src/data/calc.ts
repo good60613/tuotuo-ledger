@@ -112,26 +112,23 @@ export function bankTotal(data: Pick<AppData, 'accounts' | 'transactions'>): num
 }
 
 /**
- * 剩餘可用＝一般帳戶加總－未付預算－未還朋友錢（2.0）－本期還沒扣的定期扣款（補強批）。
+ * 剩餘可用＝一般帳戶加總－未付預算－未還朋友錢（2.0）。
+ * （3.6.2 起不再另外預留還沒建出來的定期扣款：定期建出來的預算自己占用。）
  * 我先付、報帳還沒收回的錢不先加回，等真的入帳才算（保守）。
  */
 export function spendableTotal(data: SpendableData, now: Date = new Date()): number {
-  return bankTotal(data) - pendingBudgetTotal(data) - pendingOwedTotal(data) - recurringReserved(data, now);
+  void now;
+  return bankTotal(data) - pendingBudgetTotal(data) - pendingOwedTotal(data);
 }
 
-type SpendableData = Pick<AppData, 'accounts' | 'transactions'> & Partial<Pick<AppData, 'recurring' | 'settings'>>;
+type SpendableData = Pick<AppData, 'accounts' | 'transactions'>;
 
-// ---------------- 定期扣款（補強批） ----------------
+// ---------------- 定期（補強批起；3.6.2 合併定期扣款與固定預算） ----------------
 
 /** 定期扣款在某個月份（'YYYY-MM'）的扣款日（當地 0 點）。當月沒有那天＝當月最後一天 */
 export function chargeDate(day: number, month: string): Date {
   const [y, mo] = month.split('-').map(Number);
   return new Date(y, mo - 1, Math.min(Math.max(1, day), daysIn(y, mo - 1)));
-}
-
-/** 這個月份的扣款日是否已經到了（以日期比，不看幾點） */
-export function chargeDue(day: number, month: string, now: Date): boolean {
-  return dayKey(chargeDate(day, month)) <= dayKey(now);
 }
 
 /** 防呆：一次最多往後看幾次（資料亂掉時不會跑不完；每週 240 次≈4 年半） */
@@ -187,21 +184,6 @@ export function occFirstFrom(r: Sched, from: Date): string {
   return chargeDate(r.day, m) >= f0 ? m : shiftPeriod(m, 1);
 }
 
-/**
- * 這一次該不該自動記了（3.x PK 定案）：扣款日「過完」才記，也就是隔天起。
- * 扣款日當天錢還在預留裡，剩餘可用不受影響；隔天記成支出時預留同時解除。
- */
-export function occDue(r: Sched, key: string, now: Date): boolean {
-  return dayKey(occDate(r, key)) < dayKey(now);
-}
-
-/** 自動記的那筆寫在扣款日的幾點（3.x PK 定案：當天 23:59，排在那天最後） */
-export function occPostTime(r: Sched, key: string): Date {
-  const d = occDate(r, key);
-  d.setHours(23, 59, 0, 0);
-  return d;
-}
-
 /** key 的格式是否符合這個週期（每週還要剛好是那個星期幾） */
 export function occKeyValid(r: Sched, key: unknown): key is string {
   if (typeof key !== 'string') return false;
@@ -214,52 +196,30 @@ export function occKeyValid(r: Sched, key: unknown): key is string {
 }
 
 /**
- * 定期扣款「本月合計」（3.x，PK 定案：只算這一期）：這一期已經自動記的（照實際金額）＋這一期還沒扣、之後會扣的。
- * 不分一般帳戶、小帳戶，清單上的每一項都算；已刪除的項目不算。開關關掉＝只算已經記的。
+ * 定期「本期合計」（3.6.2）：這一期所有定期的金額——
+ * 已經建出來的（預算，不管付了沒）與 3.6 以前自動記的支出照實際金額，加上這一期之後還會建的。
+ * 關掉的規則只算已經建的；定期預算還有未付的，之後不會再建，所以不算。已刪除的規則不算。
  */
 export function recurringPeriodTotal(data: Pick<AppData, 'recurring' | 'transactions' | 'settings'>, now: Date = new Date()): number {
   const { start, end } = periodRange(periodKey(now, data.settings.settleDay), data.settings.settleDay);
   const ids = new Set(data.recurring.map((r) => r.id));
   let sum = 0;
-  const posted = new Set<string>();
+  const made = new Set<string>();
+  const pending = new Set<string>();
   for (const t of data.transactions) {
     if (!t.recurringId || !ids.has(t.recurringId)) continue;
     const at = new Date(t.occurredAt);
     if (at >= start && at < end) sum += t.amount;
-    posted.add(`${t.recurringId}@${t.recurringMonth}`);
+    made.add(`${t.recurringId}@${t.recurringMonth}`);
+    if (isPendingBudget(t)) pending.add(t.recurringId);
   }
-  if (data.settings.recurringEnabled === false) return sum;
   for (const r of data.recurring) {
+    if (!r.enabled || (r.kind === 'budget' && pending.has(r.id))) continue;
     let k = r.nextMonth;
     for (let i = 0; i < RECURRING_MAX_MONTHS; i++, k = occNext(r, k)) {
       const c = occDate(r, k);
       if (c >= end) break;
-      if (c >= start && !posted.has(`${r.id}@${k}`)) sum += r.amount;
-    }
-  }
-  return sum;
-}
-
-/**
- * 剩餘可用要預留的定期扣款（比照預算）：
- * 扣款日落在「目前這一期」、而且還沒自動記帳的，金額先扣掉；到扣款日記成支出時同時解除，不會重複扣。
- * 只算預設帳戶是一般帳戶的項目（小帳戶付的不影響剩餘可用）。開關關掉＝不預留。
- */
-export function recurringReserved(data: SpendableData, now: Date = new Date()): number {
-  const list = data.recurring;
-  if (!list?.length || !data.settings || data.settings.recurringEnabled === false) return 0;
-  const { start, end } = periodRange(periodKey(now, data.settings.settleDay), data.settings.settleDay);
-  const kindOf = kindLookup(data.accounts);
-  const posted = new Set(data.transactions.filter((t) => t.recurringId).map((t) => `${t.recurringId}@${t.recurringMonth}`));
-  let sum = 0;
-  for (const r of list) {
-    if (kindOf(r.accountId) !== 'bank') continue;
-    // 每週：這期還沒扣的每一次都預留；每年：扣款日落在這期才整筆預留（PK 3.x 定案）
-    let m = r.nextMonth;
-    for (let i = 0; i < RECURRING_MAX_MONTHS; i++, m = occNext(r, m)) {
-      const c = occDate(r, m);
-      if (c >= end) break;
-      if (c >= start && !posted.has(`${r.id}@${m}`)) sum += r.amount;
+      if (c >= start && !made.has(`${r.id}@${k}`)) sum += r.amount;
     }
   }
   return sum;

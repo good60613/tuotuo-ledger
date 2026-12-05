@@ -70,7 +70,7 @@ export function formatDoc(): string {
 \`\`\`
 
 - 以附上的「拖拖記帳-範本.json」為底：categories、noteTags、settings 照範本保留，只需要填 accounts 和 transactions，必要時新增分類。
-- recurring（定期扣款）留空陣列 []。
+- recurring（定期）留空陣列 []。
 
 ## 2. 帳戶 accounts
 
@@ -132,11 +132,10 @@ App 會列出錯誤，例如「第 35 筆紀錄（2026-03-04 午餐 $120）：�
 `;
 }
 
-/** 範本：目前的帳戶、分類、設定，紀錄與定期扣款清空（AI 照這個填） */
+/** 範本：目前的帳戶、分類、設定，紀錄與定期清空（AI 照這個填） */
 export function templateData(d: AppData): AppData {
   const { sample: _s, tutorial: _t, lastUsedAccountId: _l, ...settings } = d.settings;
-  const { fixedBudgets: _f, ...rest } = d;
-  return { ...rest, transactions: [], recurring: [], settings: { ...settings, lastUsedAccountId: null } };
+  return { ...d, transactions: [], recurring: [], settings: { ...settings, lastUsedAccountId: null } };
 }
 
 // ---------------- 匯入前檢查 ----------------

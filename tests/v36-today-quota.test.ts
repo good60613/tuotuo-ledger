@@ -4,8 +4,7 @@ import { todayQuota, spendableTotal, dailyAllowance } from '../src/data/calc';
 import { addTransaction, deleteTransaction, type TxInput } from '../src/data/ops';
 import { markBudgetPaid } from '../src/data/budget';
 import { markOwedPaid } from '../src/data/owed';
-import { postDueRecurring } from '../src/data/recurring';
-import { addFixedBudget, postDueFixedBudgets } from '../src/data/fixedBudget';
+import { postDueRecurring, addRecurring } from '../src/data/recurring';
 import { blankData } from '../src/data/seed';
 import type { AppData } from '../src/data/types';
 
@@ -79,18 +78,18 @@ describe('今日額度（手算）', () => {
     expect(todayQuota(markOwedPaid(owed.data, [owed.id], 'a1', now), now)).toBe(150);
   });
 
-  it('打開 App 才補記的定期扣款、自動長出的固定預算：算在今天早上', () => {
+  it('打開 App 才補建的定期扣款、定期預算：算在今天早上', () => {
     const d: AppData = {
       ...base(),
-      recurring: [{ id: 'r1', name: '房租', amount: 600, day: 19, accountId: 'a1', categoryId: cat(base(), 'expense'), order: 0, nextMonth: '2026-12', createdAt: at(2026, 12, 1).toISOString() }],
+      recurring: [{ id: 'r1', kind: 'charge', enabled: true, name: '房租', amount: 600, day: 19, accountId: 'a1', categoryId: cat(base(), 'expense'), order: 0, nextMonth: '2026-12', createdAt: at(2026, 12, 1).toISOString() }],
     };
     const now = at(2026, 12, 20, 9);
     const posted = postDueRecurring(d, now);
     expect(posted.posted).toHaveLength(1);
     expect(todayQuota(posted.data, now)).toBe(150);
     expect(live(posted.data, now)).toBe(150);
-    const fixed = addFixedBudget(base(), { name: '剪頭髮', amount: 600, day: 20, categoryId: cat(base(), 'expense'), accountId: 'a1', enabled: true }, at(2026, 12, 1), () => 'f1').data;
-    const grown = postDueFixedBudgets(fixed, now, () => 'g1').data;
+    const fixed = addRecurring(base(), { kind: 'budget', name: '剪頭髮', amount: 600, day: 20, categoryId: cat(base(), 'expense'), accountId: 'a1' }, at(2026, 12, 1), () => 'f1').data;
+    const grown = postDueRecurring(fixed, now, () => 'g1').data;
     expect(todayQuota(grown, now)).toBe(150);
   });
 
