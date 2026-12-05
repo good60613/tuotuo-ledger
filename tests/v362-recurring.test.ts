@@ -304,7 +304,7 @@ describe('升級 3.6 → 3.6.2', () => {
   it('id 撞到時固定預算換一個 id，長出來的那筆跟著換', () => {
     const d = v36();
     d.fixedBudgets = [{ ...d.fixedBudgets[0], id: 'r1' }];
-    d.transactions = [d.transactions[0], { ...d.transactions[1], fixedBudgetId: 'r1' }];
+    d.transactions = [d.transactions[0], { ...d.transactions[1], fixedBudgetId: 'r1' } as typeof d.transactions[1]];
     const m = migrate(d);
     expect(m.recurring.map((r) => r.id)).toEqual(['r1', 'r2', 'r1-b']);
     expect(m.transactions[1].recurringId).toBe('r1-b');
@@ -355,7 +355,7 @@ describe('備份（驗收 12）', () => {
     const ok = { id: 'a', kind: 'charge', enabled: true, name: 'HBO', amount: 390, day: 7, categoryId: 'c', accountId: 'cash', order: 0, nextMonth: '2026-12', createdAt: 'x' };
     const out = normalizeRecurring({
       recurring: [ok, { ...ok }, { ...ok, id: 'b', kind: 'weird', enabled: 'yes', day: 40, nextMonth: 'xx' }, { ...ok, id: 'c', name: '' }, { ...ok, id: 'd', freq: 'week', weekday: 3, nextMonth: '2026-11-24' }, null],
-    }, now).recurring;
+    } as { recurring?: unknown }, now).recurring;
     expect(out.map((r) => r.id)).toEqual(['a', 'b', 'd']);
     expect(out[0]).toEqual(ok);
     expect(out[1]).toMatchObject({ kind: 'charge', enabled: true, day: 31, nextMonth: '2026-11' });

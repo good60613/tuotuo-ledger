@@ -81,7 +81,7 @@ export const SETTLE = {
   maxDay: 31,
 } as const;
 
-/** 定期扣款：App 一直開著時，每隔多久檢查一次有沒有到扣款日（打開 App、回到前景時也會檢查） */
+/** 定期（扣款、預算）：App 一直開著時，每隔多久檢查一次有沒有到該建預算的日子（打開 App、回到前景時也會檢查） */
 export const RECURRING_CHECK_MS = 30 * 60 * 1000;
 
 /**
@@ -404,7 +404,7 @@ export const HOLD_DELETE_MS = 1500;
 /** 2.6 App 字體：下載後存在手機 App 資料夾裡的哪個子資料夾（字體清單見 src/fonts.ts） */
 export const FONT = { dir: 'fonts' } as const;
 
-/** 3.0 範例資料（新手教學用，見 src/data/seed.ts）：結算日、定期扣款日（結算日前一天，任何一天安裝都落在這一期） */
+/** 3.0 範例資料（新手教學用，見 src/data/seed.ts）：結算日、範例定期扣款的扣款日（結算日前一天，任何一天安裝都落在這一期） */
 export const SAMPLE = { settleDay: 5, recurringDay: 4 } as const;
 
 /** 3.0 新手教學：亮出來那一塊比元素本身大多少（四邊各加） */

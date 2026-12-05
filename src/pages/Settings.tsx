@@ -1,5 +1,5 @@
 // 設定（右二）：只放讓其他功能能運作的項目。
-import { advanceOwedOn, recurringOn, glassOn, detailHome, prevBalanceOn, notifBarOn, notifHideLockOn, entryAccountMode, dailyAvgOn } from '../features';
+import { advanceOwedOn, glassOn, detailHome, prevBalanceOn, notifBarOn, notifHideLockOn, entryAccountMode, dailyAvgOn } from '../features';
 import type { ComponentChildren } from 'preact';
 import type { Settings } from '../data/types';
 import { fontById, DEFAULT_APP_FONT } from '../fonts';
@@ -10,7 +10,6 @@ import { scrollInPage } from '../scrollInPage';
 import { HelpPage } from '../components/HelpPage';
 import { requestNotifPermission, isNative, setAppIcon } from '../widget';
 import { tapSync, pullFromCloud, unlink, deleteCloudBackups } from '../cloud/sync';
-import { RecurringPanel } from './RecurringSettings';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { COINS, coinLabel, type CoinId } from '../coins';
 import { getAppVersion } from '../appVersion';
@@ -120,7 +119,7 @@ function Row({ label, note, children }: { label: string; note?: string; children
 }
 import { useBackLayer } from '../backNav';
 import { PAGES, type CloudStatus } from '../store';
-import { useAppState, getState, updateData, showToast, ask, confirmDanger, setState, replaceData, goPage, pageIndex } from '../store';
+import { useAppState, getState, updateData, showToast, ask, confirmDanger, setState, replaceData, goPage, jumpPage, pageIndex } from '../store';
 import {
   byOrder, reorder, uid, upsertAccount, removeAccount, countAccountRecords,
   removeCategory, countCategoryRecords, OpError, editAccount, moveTargets,
@@ -163,7 +162,7 @@ import { WhatsNew } from '../whatsNew';
 const MULTI_KINDS: AccountKind[] = ['ewallet', 'invest', 'saving', 'other'];
 
 /** 設定目錄的項目（首頁只列項目，點了才進入子頁） */
-type View = 'menu' | 'accounts' | 'small' | 'categories' | 'recurring' | 'backup' | 'demo' | 'help';
+type View = 'menu' | 'accounts' | 'small' | 'categories' | 'backup' | 'demo' | 'help';
 
 type SheetState =
   | null
@@ -600,9 +599,9 @@ export function SettingsPage() {
                 }}
               />
             </Row>
-            <button class="setting-row" onClick={() => setView('recurring')}>
-              <span>定期扣款</span>
-              <span class="muted">{recurringOn(d.settings) ? `${d.recurring.length} 項` : '關閉'} ›</span>
+            <button class="setting-row" onClick={() => { setState({ todoTab: 'recurring' }); jumpPage(PAGES.indexOf('待辦')); }}>
+              <span>定期</span>
+              <span class="muted">{d.recurring.length} 條 ›</span>
             </button>
             <button class="setting-row" data-tour="settle" onClick={() => setSheet({ k: 'settle' })}>
               <span>結算日</span>
@@ -667,7 +666,7 @@ export function SettingsPage() {
       ) : (
         <div class="sub-head">
           <button class="icon-btn" onClick={() => setView('menu')} aria-label="返回設定"><Icon name="chevron-left" /></button>
-          <h1 class="page-title">{{ accounts: '帳戶管理', small: '小帳戶管理', categories: '分類管理', recurring: '定期扣款', backup: '資料備份', demo: '清空或範例', help: '說明' }[view]}</h1>
+          <h1 class="page-title">{{ accounts: '帳戶管理', small: '小帳戶管理', categories: '分類管理', backup: '資料備份', demo: '清空或範例', help: '說明' }[view]}</h1>
         </div>
       )}
 
@@ -752,7 +751,6 @@ export function SettingsPage() {
         </label>
       </section>}
 
-      {view === 'recurring' && <RecurringPanel />}
 
       {(view === 'backup' || view === 'menu') && s.cloud.available && <CloudPanel cloud={s.cloud} />}
 

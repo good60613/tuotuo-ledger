@@ -245,10 +245,10 @@ export function TxCard({ data, t, onTap, selected, selectable, onLongPress, prev
           {t.type !== 'transfer' && acc && <> · <Icon name={ACCOUNT_KIND_ICON[acc.kind]} size={12} class="sub-kind-icon" /> {acc.name}{prev !== undefined && <span class="tx-prev">{money(prev)}</span>}</>}
           {t.type === 'adjust' && <span class="badge calib">不計收支</span>}
           {t.type === 'owed' && <> · 別人先付</>}
-          {t.recurringId && <> · 定期</>}
+          {t.recurringId && !t.budget && <> · 定期</>}
           {t.calcExpr && <span class="tx-expr"> · {displayExpr(t.calcExpr)}</span>}
           {flag && <span class={`tx-flag ${flag.cls}`}>{flag.text}</span>}
-          {t.budget && t.fixedBudgetId && <span class="tx-flag fixed"><Icon name="repeat" size={10} />固定</span>}
+          {t.budget && t.recurringKind && <span class="tx-flag fixed"><Icon name={t.recurringKind === 'charge' ? 'repeat' : 'calendar-clock'} size={10} />{t.recurringKind === 'charge' ? '扣款' : '定期'}</span>}
         </span>
       </span>
       <span class={`tx-amt ${cls}`}>{amt}</span>
