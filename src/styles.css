@@ -315,6 +315,18 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 .mark-chip.on { background: var(--mk); color: var(--on-color); }
 .mark-chip.chip-acc { --mk: var(--accent); --mk-soft: var(--accent-soft); }
 .mark-chip.chip-acc:disabled { opacity: .6; }
+/* 3.6.2 進記帳頁時，帳戶按鈕亮兩下：提醒記帳前看一下帳戶對不對（編輯舊帳不播） */
+.acc-hint { animation: acc-hint 1.1s ease-in-out .35s 2; }
+.xfer-acc.acc-hint { --acc-hint-c: var(--transfer); }
+@keyframes acc-hint {
+  0%, 100% { transform: scale(1); outline: 0 solid transparent; outline-offset: 0; }
+  45% { transform: scale(1.07); outline: 3px solid color-mix(in srgb, var(--acc-hint-c, var(--accent)) 60%, transparent); outline-offset: 3px; }
+}
+@keyframes acc-hint-still {
+  0%, 100% { outline: 0 solid transparent; outline-offset: 0; }
+  45% { outline: 3px solid color-mix(in srgb, var(--acc-hint-c, var(--accent)) 60%, transparent); outline-offset: 3px; }
+}
+@media (prefers-reduced-motion: reduce) { .acc-hint { animation-name: acc-hint-still; } }
 .mark-chip.chip-other { border-color: var(--line); color: var(--muted); background: var(--fill-soft); }
 .mk-advance { --mk: var(--advance); --mk-soft: var(--advance-soft); }
 .mk-owed { --mk: var(--owed); --mk-soft: var(--owed-soft); }

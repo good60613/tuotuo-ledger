@@ -618,7 +618,7 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
 
       {isTransfer ? (
         <div class="transfer-box">
-          <button class="xfer-acc" onClick={() => setSheet('from')}>
+          <button class={`xfer-acc${editing ? '' : ' acc-hint'}`} onClick={() => setSheet('from')}>
             <span class="muted">從</span>
             <b>{accountId ? accountName(d, accountId) : '選擇帳戶'}</b>
           </button>
@@ -707,7 +707,7 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
 
       {!isTransfer && (
         <div class="mark-row" data-no-swipe ref={markRowRef}>
-          <button class="mark-chip glass chip-acc" onClick={() => !locked && setSheet('account')} disabled={locked}>
+          <button class={`mark-chip glass chip-acc${editing || locked ? '' : ' acc-hint'}`} onClick={() => !locked && setSheet('account')} disabled={locked}>
             <Icon name="credit-card" size={16} /> {accountId ? accountName(d, accountId) : '選帳戶'}
           </button>
           {chipMarks.map((m) => (
