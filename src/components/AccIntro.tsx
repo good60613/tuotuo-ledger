@@ -37,11 +37,9 @@ export function AccIntro({ account, transfer }: { account: Account; transfer: bo
         setPhase('gone');
       }}
       onContextMenu={swallow}
+      style={{ '--intro-in': `${ACC_INTRO.inMs}ms`, '--intro-out': `${ACC_INTRO.outMs}ms`, '--intro-hold': `${ACC_INTRO.inMs + ACC_INTRO.stayMs}ms` }}
     >
-      <div
-        class={`acc-intro-card${transfer ? ' transfer' : ''}`}
-        style={{ '--intro-in': `${ACC_INTRO.inMs}ms`, '--intro-out': `${ACC_INTRO.outMs}ms`, '--intro-hold': `${ACC_INTRO.inMs + ACC_INTRO.stayMs}ms` }}
-      >
+      <div class={`acc-intro-card${transfer ? ' transfer' : ''}`}>
         {transfer && <span class="muted">從</span>}
         <AccountIcon account={account} />
         <span>{account.name}</span>

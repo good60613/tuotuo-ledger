@@ -21,6 +21,7 @@ import { HOME, HOME_SUM, BOTTOM_BAR, DAILY_QUOTA, EGG } from '../config';
 import { Icon } from '../components/Icon';
 import { AmountFlash } from '../components/AmountFlash';
 import { CloudBar } from '../components/CloudBar';
+import { LiftRing, ringAnchor, type RingAnchor } from '../components/LiftRing';
 import type { Transaction } from '../data/types';
 
 /** 最近紀錄：依發生時間由新到舊 */
@@ -43,6 +44,8 @@ export function HomePage() {
   const [liftBall, setLiftBall] = useState<string | null>(null);
   const [hover, setHover] = useState<DropTarget | null>(null);
   const lifting = !!lifted || !!liftBall;
+  /** 3.6.4 長按帳戶卡時彈出的環形選單位置（拿起小帳戶球時沒有） */
+  const [ring, setRing] = useState<RingAnchor | null>(null);
   const liftName = lifted?.name ?? (liftBall ? KIND_LABEL[liftBall as AccountKind] : '');
 
   // 2.4 拖拖小語：每次回到首頁（換頁回來、關掉記帳頁等畫面回來）換一句
@@ -92,15 +95,33 @@ export function HomePage() {
   liftedRef.current = lifting;
   const [cardsMax, setCardsMax] = useState<number | null>(null);
   const [recentN, setRecentN] = useState(0);
-  const scrollable = banks.length > HOME.maxCardRows * 2;
+  // 3.6.4 在最近紀錄裡滑動時帳戶區收起（見下面 foldUp 的 effect）
+  const [foldUp, setFoldUp] = useState(false);
+  const foldRef = useRef(foldUp);
+  foldRef.current = foldUp;
+  const cardRows = Math.ceil(banks.length / 2);
+  // 3.6.4 螢幕太矮、最近紀錄放不到 recentMinRows 筆時，帳戶區自動變矮（在帳戶區裡捲動）
+  const scrollable = banks.length > HOME.maxCardRows * 2 || (cardsMax !== null && cardRows > 1);
   useLayoutEffect(() => {
     const measure = () => {
-      const first = cardsRef.current?.querySelector('.card') as HTMLElement | null;
-      setCardsMax(scrollable && first ? first.offsetHeight * HOME.maxCardRows + HOME.cardGapPx * (HOME.maxCardRows - 1) : null);
+      const cardsEl = cardsRef.current;
+      const first = cardsEl?.querySelector('.card') as HTMLElement | null;
       const box = recentRef.current;
-      // 拿起時中間區換成放置區，高度會變，這時不重算最近紀錄筆數
+      const listAvail = box ? box.clientHeight - BOTTOM_BAR.navInsetPx - HOME.recentHeadPx - HOME.recentPadPx - HOME.quoteRowPx : 0;
+      // 拿起時中間區換成放置區、收起時帳戶區看不到：這兩種時候不重算帳戶區高度
+      if (first && cardsEl && !liftedRef.current && !foldRef.current) {
+        const rowsH = (n: number) => first.offsetHeight * n + HOME.cardGapPx * (n - 1);
+        const natural = rowsH(cardRows);
+        const base = rowsH(Math.min(cardRows, HOME.maxCardRows));
+        // 帳戶區是正常高度（base）時，最近紀錄有多少空間；不夠 recentMinRows 筆就把差的從帳戶區扣
+        const availAtBase = listAvail - (base - cardsEl.offsetHeight);
+        const deficit = HOME.recentMinRows * HOME.recentRowPx + 4 - availAtBase; // 多留 4px，免得最後一列被切到
+        const cap = deficit > 0 ? Math.max(first.offsetHeight, base - deficit) : base;
+        setCardsMax(cap < natural ? Math.round(cap) : null);
+      }
       // 2.4：扣掉最底下小語列的高度；用 floor 只放得下的整列，最後一列不會被外框切到
-      if (box && !liftedRef.current) setRecentN(Math.max(0, Math.min(HOME.recentCount, Math.floor((box.clientHeight - BOTTOM_BAR.navInsetPx - HOME.recentHeadPx - HOME.recentPadPx - HOME.quoteRowPx) / HOME.recentRowPx))));
+      // 3.6.4 收起帳戶區時紀錄框長高，筆數上限放寬到整個框
+      if (box && !liftedRef.current) setRecentN(Math.max(0, Math.min(foldRef.current ? HOME.recentMax : HOME.recentCount, Math.floor(listAvail / HOME.recentRowPx))));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -115,6 +136,60 @@ export function HomePage() {
   useEffect(() => {
     if (onHome && listRef.current) listRef.current.scrollTop = 0;
   }, [onHome]);
+  // 3.6.4 在最近紀錄裡滑動：帳戶區收起、紀錄框往上長；停手一下自動縮回。離開首頁、拿起東西時不動作
+  const foldTimer = useRef<ReturnType<typeof setTimeout>>();
+  const liftingRef = useRef(lifting);
+  liftingRef.current = lifting;
+  useEffect(() => {
+    if (!onHome) {
+      clearTimeout(foldTimer.current);
+      setFoldUp(false);
+    }
+  }, [onHome]);
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    let touching = false;
+    const later = () => {
+      clearTimeout(foldTimer.current);
+      if (!touching) foldTimer.current = setTimeout(() => setFoldUp(false), HOME.recentIdleMs);
+    };
+    const grow = () => {
+      if (liftingRef.current) return;
+      if (!foldRef.current && el.scrollHeight <= el.clientHeight + 1) return; // 全部看得到，不用長
+      foldRef.current = true;
+      setFoldUp(true);
+      later();
+    };
+    const down = () => {
+      touching = true;
+      clearTimeout(foldTimer.current);
+    };
+    const up = () => {
+      touching = false;
+      // 有展開才排縮回；只是點一下（沒滑）不會展開
+      if (foldRef.current) later();
+    };
+    // 慣性捲動中也算「還在滑」
+    const scrolled = () => {
+      if (foldRef.current) later();
+    };
+    el.addEventListener('touchstart', down, { passive: true });
+    el.addEventListener('touchmove', grow, { passive: true });
+    el.addEventListener('touchend', up, { passive: true });
+    el.addEventListener('touchcancel', up, { passive: true });
+    el.addEventListener('wheel', grow, { passive: true });
+    el.addEventListener('scroll', scrolled, { passive: true });
+    return () => {
+      clearTimeout(foldTimer.current);
+      el.removeEventListener('touchstart', down);
+      el.removeEventListener('touchmove', grow);
+      el.removeEventListener('touchend', up);
+      el.removeEventListener('touchcancel', up);
+      el.removeEventListener('wheel', grow);
+      el.removeEventListener('scroll', scrolled);
+    };
+  }, []);
   // 拿起帳戶卡／球時：手指靠近紀錄框上下緣就自動捲動，才拖得到框外的紀錄
   useEffect(() => {
     if (!lifting) return;
@@ -151,6 +226,8 @@ export function HomePage() {
         return `放開 ＝ 記一筆支出（${lifted.name}）`;
       case 'income':
         return `放開 ＝ 記一筆收入（${lifted.name}）`;
+      case 'transfer':
+        return `放開 ＝ 從 ${lifted.name} 轉帳`;
       case 'account':
         return hover.id === lifted.id ? '放回原位 ＝ 取消' : `放開 ＝ 轉帳 ${lifted.name} → ${accountName(d, hover.id)}`;
       case 'ball': {
@@ -209,6 +286,8 @@ export function HomePage() {
       reassign(acc, target.id, '');
     } else if (target.kind === 'expense' || target.kind === 'income') {
       openOverlay({ kind: 'entry', mode: target.kind, accountId: acc.id });
+    } else if (target.kind === 'transfer') {
+      openOverlay({ kind: 'entry', mode: 'transfer', accountId: acc.id, toAccountId: null });
     } else if (target.kind === 'account') {
       openOverlay({ kind: 'entry', mode: 'transfer', accountId: acc.id, toAccountId: target.id });
     } else {
@@ -357,6 +436,9 @@ export function HomePage() {
         </div>
       </div>
 
+      {/* 3.6.4 帳戶區（卡片＋小帳戶球）：在最近紀錄裡滑動時收起，讓紀錄框往上長 */}
+      <div class={`home-accts${foldUp ? ' folded' : ''}`} style={{ '--fold-ms': `${HOME.recentFoldMs}ms` }}>
+      <div class="home-accts-in">
       <div
         ref={cardsRef}
         class={`cards${scrollable ? ' scrollable' : ''}`}
@@ -372,11 +454,14 @@ export function HomePage() {
             onLift={(acc) => {
               setLifted(acc);
               setHover(null);
+              const el = cardsRef.current?.querySelector(`[data-drop="account:${acc.id}"]`);
+              setRing(el ? ringAnchor(el) : null);
               setState({ dragging: true });
             }}
             onHover={setHover}
             onDrop={onDrop}
             onEnd={() => {
+              setRing(null);
               setLifted(null);
               setHover(null);
               setState({ dragging: false });
@@ -387,6 +472,10 @@ export function HomePage() {
       </div>
 
       <Balls data={d} droppable drag={ballDrag} />
+      </div>
+      </div>
+
+      {ring && lifted && !liftBall && <LiftRing anchor={ring} />}
 
       {/* 最近紀錄：實心卡，貼在導覽列上方、填滿剩下的高度。
           2.4：每列用明細頁的紀錄列；拿起帳戶卡時上方出現一排「支出／收入」放置區，下面的紀錄可當放置目標（改帳戶） */}
@@ -397,6 +486,7 @@ export function HomePage() {
             '--recent-head': `${HOME.recentHeadPx}px`,
             '--recent-pad': `${HOME.recentPadPx}px`,
             '--recent-row': `${HOME.recentRowPx}px`,
+            '--recent-card': `${HOME.recentCardPx}px`,
             '--quote-row': `${HOME.quoteRowPx}px`,
             '--lift-zone': `${HOME.liftZonePx}px`,
           } as Record<string, string>}

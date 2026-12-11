@@ -14,6 +14,8 @@ import { blockClicks, clicksBlocked } from './guard';
 export type DropTarget =
   | { kind: 'expense' }
   | { kind: 'income' }
+  /** 3.6.4 長按帳戶卡環形選單的「轉帳」球（轉去哪個帳戶到記帳頁再選） */
+  | { kind: 'transfer' }
   | { kind: 'account'; id: string }
   | { kind: 'ball'; ballKind: string }
   /** 2.4：首頁最近紀錄的一列（帳戶卡拖上去＝改那筆的帳戶） */
@@ -37,7 +39,7 @@ export function parseTarget(el: Element | null): DropTarget | null {
   const host = el?.closest<HTMLElement>('[data-drop]');
   if (!host) return null;
   const v = host.dataset.drop!;
-  if (v === 'expense' || v === 'income') return { kind: v };
+  if (v === 'expense' || v === 'income' || v === 'transfer') return { kind: v };
   if (v.startsWith('account:')) return { kind: 'account', id: v.slice(8) };
   if (v.startsWith('ball:')) return { kind: 'ball', ballKind: v.slice(5) };
   if (v.startsWith('tx:')) return { kind: 'tx', id: v.slice(3) };

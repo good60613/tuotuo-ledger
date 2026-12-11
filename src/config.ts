@@ -48,10 +48,10 @@ export const TRANSITION = {
 
 /** 記帳頁計算機鍵盤（五欄布局）。手機上太擠就調這裡 */
 export const CALC = {
-  /** 每排高度（3.6.3 改回 5 排：5 × 52 ＝ 原本 4 排 × 65，鍵盤整體高度不變） */
-  rowHeightPx: 52,
-  /** 矮螢幕時的每排高度（5 × 46 ＝ 原本 4 × 57.5） */
-  shortRowHeightPx: 46,
+  /** 每排高度（3.6.4 加高：整體＝原本一排 52 × 6，5 排平分） */
+  rowHeightPx: (52 * 6) / 5,
+  /** 矮螢幕時的每排高度（原本一排 46 × 6，5 排平分） */
+  shortRowHeightPx: (46 * 6) / 5,
   /** 按鍵之間的間距 */
   gapPx: 1,
 } as const;
@@ -108,8 +108,20 @@ export const HOME = {
   maxCardRows: 3,
   /** 卡片之間的間距 */
   cardGapPx: 10,
-  /** 最近紀錄每一筆佔的高度（2.4 起用明細頁的紀錄列：卡片 54px＋間距 4px） */
-  recentRowPx: 58,
+  /** 最近紀錄每一筆佔的高度（3.6.4 縮小：紀錄列 recentCardPx＋間距 4px） */
+  recentRowPx: 46,
+  /** 3.6.4 首頁最近紀錄的紀錄列高度（明細頁不變） */
+  recentCardPx: 42,
+  /**
+   * 3.6.4 在最近紀錄裡往下滑：紀錄框往上長、帳戶區收起；停手 recentIdleMs 後自動縮回。
+   * recentFoldMs＝收起／展開的動畫時間
+   */
+  recentIdleMs: 2500,
+  /** 3.6.4 最近紀錄至少顯示幾筆：放不下時帳戶區自動變矮（改在帳戶區裡捲動） */
+  recentMinRows: 2,
+  recentFoldMs: 260,
+  /** 3.6.4 長按帳戶卡的環形選單：球的直徑、離卡片內側邊緣多遠、三顆球上下間隔角度 */
+  ring: { ballPx: 54, reachPx: 34, spreadDeg: 58, radiusPx: 72 },
   /** 2.4：最近紀錄最底下那一列（快速記一筆＋logo＋拖拖小語）的高度 */
   quoteRowPx: 56,
   /** 2.4：拿起帳戶卡時，「支出／收入」放置區縮成一排的高度（下面照樣顯示紀錄，可當放置目標）。
@@ -124,8 +136,8 @@ export const HOME = {
   /** 2.5：拿起帳戶卡時，手指靠近紀錄框上下緣多少 px 內會自動捲動、每格捲多少 px */
   recentEdgePx: 28,
   recentScrollPx: 6,
-  /** 最近紀錄卡：標題列高度、上下內距（算能放幾筆用） */
-  recentHeadPx: 40,
+  /** 最近紀錄卡：標題列高度、上下內距（算能放幾筆用；3.6.4 標題列 40→32） */
+  recentHeadPx: 32,
   recentPadPx: 8,
   /** 首頁各區塊之間的間距 */
   gapPx: 12,
