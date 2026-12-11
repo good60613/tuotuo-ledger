@@ -180,6 +180,8 @@ export interface Settings {
   notifHideOnLock?: boolean;
   /** 首頁「平均／日」（2.6），缺值＝關閉。判斷一律用 features.ts 的 dailyAvgOn()。舊資料、舊備份不用升版 */
   dailyAvg?: boolean;
+  /** 3.6.5 進記帳頁時中央帳戶聚焦的總時間（毫秒），缺值＝1000。判斷一律用 features.ts 的 accIntroMs()。不升資料版本 */
+  accIntroMs?: number;
   /** App 字體（2.6）：缺值或 'system'＝跟隨系統；其他值見 src/fonts.ts。只存選了哪套，字體檔另外下載存在手機裡 */
   appFont?: string;
   /** 3.0：目前是範例資料（首頁上方顯示「目前是範例資料｜清空」）。清空範例、清空紀錄、清空所有資料後消失。缺值＝不是範例 */

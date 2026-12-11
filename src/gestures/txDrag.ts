@@ -16,6 +16,7 @@ import { GESTURE, TX_DRAG } from '../config';
 import { vibrate } from './haptics';
 import { blockClicks } from './guard';
 import type { DropSlot } from '../data/txMove';
+import type { Ring } from './ring';
 
 export interface TxDragOptions {
   canDrag: (id: string) => boolean;
@@ -28,9 +29,12 @@ export interface TxDragOptions {
   onTrash: (id: string) => void;
   /** 長按後想拖一筆不能拖的紀錄 */
   onCantDrag: (id: string) => void;
+  /** 3.6.5 長按時旁邊彈出的環形選單（編輯、刪除、多選）；給了就：沒移動放開＝選單留著浮動（不再直接進多選），拖到球上放開＝選那顆 */
+  ring?: (id: string, x: number, y: number) => Ring | null;
 }
 
-type Phase = 'idle' | 'pressed' | 'armed' | 'dragging';
+/** ringOnly：這筆不能拖（轉帳、校正…），長按後只能移到選單的球上 */
+type Phase = 'idle' | 'pressed' | 'armed' | 'dragging' | 'ringOnly';
 
 export function attachTxDrag(root: HTMLElement, opt: TxDragOptions): () => void {
   let phase: Phase = 'idle';
@@ -46,9 +50,11 @@ export function attachTxDrag(root: HTMLElement, opt: TxDragOptions): () => void 
   let overTrash = false;
   let raf = 0;
   let scroller: HTMLElement | null = null;
+  let ring: Ring | null = null;
+  let ringKey: string | null = null;
 
   const preventScroll = (e: TouchEvent) => {
-    if (phase === 'armed' || phase === 'dragging') e.preventDefault();
+    if (phase === 'armed' || phase === 'dragging' || phase === 'ringOnly') e.preventDefault();
   };
 
   const findScroller = (el: HTMLElement | null): HTMLElement | null => {
@@ -75,7 +81,7 @@ export function attachTxDrag(root: HTMLElement, opt: TxDragOptions): () => void 
     ghost = trash = line = null;
     card?.classList.remove('tx-armed', 'tx-dragging');
     root.classList.remove('tl-dragging');
-    const lifted = phase === 'armed' || phase === 'dragging';
+    const lifted = phase === 'armed' || phase === 'dragging' || phase === 'ringOnly';
     phase = 'idle';
     card = null;
     slot = null;
@@ -90,6 +96,14 @@ export function attachTxDrag(root: HTMLElement, opt: TxDragOptions): () => void 
     card.classList.add('tx-armed');
     document.addEventListener('touchmove', preventScroll, { passive: false });
     opt.onLift();
+    ring = opt.ring?.(id, x0, y0) ?? null;
+    ringKey = null;
+  };
+  /** 手指在選單的球上：亮那顆、不顯示插入線與垃圾桶反應 */
+  const overRing = () => {
+    ringKey = ring?.hit(lastX, lastY) ?? null;
+    ring?.hover(ringKey);
+    return ringKey !== null;
   };
 
   const startDrag = () => {
@@ -142,6 +156,15 @@ export function attachTxDrag(root: HTMLElement, opt: TxDragOptions): () => void 
     if (!ghost || !trash || !line) return;
     ghost.style.left = `${lastX - grabDx}px`;
     ghost.style.top = `${lastY - grabDy + GESTURE.dragOffsetY}px`;
+    if (overRing()) {
+      slot = null;
+      line.style.display = 'none';
+      if (overTrash) {
+        overTrash = false;
+        trash.classList.remove('hover');
+      }
+      return;
+    }
     const tr = trash.getBoundingClientRect();
     const pad = TX_DRAG.trashHitPadPx;
     const nowTrash = lastX >= tr.left - pad && lastX <= tr.right + pad && lastY >= tr.top - pad && lastY <= tr.bottom + pad;
@@ -217,7 +240,10 @@ export function attachTxDrag(root: HTMLElement, opt: TxDragOptions): () => void 
     } else if (phase === 'armed') {
       if (!moved) return;
       if (opt.canDrag(id)) startDrag();
-      else {
+      else if (ring) {
+        phase = 'ringOnly';
+        overRing();
+      } else {
         const x = id;
         blockClicks(GESTURE.afterDropCooldownMs);
         cleanup();
@@ -226,6 +252,9 @@ export function attachTxDrag(root: HTMLElement, opt: TxDragOptions): () => void 
     } else if (phase === 'dragging') {
       e.preventDefault();
       update();
+    } else if (phase === 'ringOnly') {
+      e.preventDefault();
+      overRing();
     }
   }
 
@@ -235,17 +264,27 @@ export function attachTxDrag(root: HTMLElement, opt: TxDragOptions): () => void 
     const x = id;
     const s = slot;
     const t = overTrash;
-    if (p === 'armed' || p === 'dragging') blockClicks(GESTURE.afterDropCooldownMs);
+    const r = ring;
+    const k = r ? r.hit(e.clientX, e.clientY) : null;
+    ring = null;
+    if (p === 'armed' || p === 'dragging' || p === 'ringOnly') blockClicks(GESTURE.afterDropCooldownMs);
     cleanup();
-    if (p === 'armed') opt.onPick(x);
-    else if (p === 'dragging') {
+    if (r && k) return r.pick(k);
+    if (p === 'armed' || p === 'ringOnly') {
+      // 有選單：留著浮動等點；沒有選單（舊行為）：直接進多選
+      if (r) r.float();
+      else if (p === 'armed') opt.onPick(x);
+    } else if (p === 'dragging') {
+      r?.close();
       if (t) opt.onTrash(x);
       else if (s) opt.onDrop(x, s);
     }
   }
 
   function onCancel() {
-    if (phase === 'armed' || phase === 'dragging') blockClicks(GESTURE.afterDropCooldownMs);
+    if (phase === 'armed' || phase === 'dragging' || phase === 'ringOnly') blockClicks(GESTURE.afterDropCooldownMs);
+    ring?.close();
+    ring = null;
     cleanup();
   }
   function onOtherDown(e: PointerEvent) {

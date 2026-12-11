@@ -23,7 +23,7 @@ interface Props {
   selected?: Set<string>;
   empty?: string;
   /** 長按一筆（待辦頁用來進入多選） */
-  onLongPress?: (t: Transaction) => void;
+  onLongPress?: (t: Transaction, at: LongPressAt) => void;
   /** 2.3 記帳前餘額查表（明細頁給；不給＝不顯示） */
   prevBal?: PrevBalanceTable | null;
   /** 2.5 明細頁：長按拖曳換位置／拖去刪除／長按放開進多選（不給＝沒有這些手勢） */
@@ -36,7 +36,14 @@ let lpTimer: ReturnType<typeof setTimeout> | undefined;
 let lpX0 = 0, lpY0 = 0;
 let lpFired = false;
 
-function longPressHandlers(t: Transaction, cb?: (t: Transaction) => void) {
+/** 3.6.5 長按觸發時手指在哪（環形選單用：放球的位置、接手後續移動） */
+export interface LongPressAt {
+  x: number;
+  y: number;
+  pointerId: number;
+}
+
+function longPressHandlers(t: Transaction, cb?: (t: Transaction, at: LongPressAt) => void) {
   if (!cb) return {};
   const cancel = () => clearTimeout(lpTimer);
   return {
@@ -45,10 +52,11 @@ function longPressHandlers(t: Transaction, cb?: (t: Transaction) => void) {
       lpY0 = e.clientY;
       lpFired = false;
       cancel();
+      const pointerId = e.pointerId;
       lpTimer = setTimeout(() => {
         lpFired = true;
         vibrate(GESTURE.liftVibrateMs);
-        cb(t);
+        cb(t, { x: lpX0, y: lpY0, pointerId });
       }, GESTURE.longPressMs);
     },
     onPointerMove: (e: PointerEvent) => {
@@ -82,6 +90,7 @@ export function TxList({ data, txs, onTap, selected, empty, onLongPress, prevBal
       onDrop: (id, s) => dragRef.current?.onDrop(id, s),
       onTrash: (id) => dragRef.current?.onTrash(id),
       onCantDrag: (id) => dragRef.current?.onCantDrag(id),
+      ring: (id, x, y) => dragRef.current?.ring?.(id, x, y) ?? null,
     });
   }, [hasDrag, hasRows]);
   // 同一時間的兩筆：後記的在上面（和「記帳前餘額」的先後一致）
@@ -197,7 +206,7 @@ export function txView(data: AppData, t: Transaction) {
   return { icon, title, amt, cls, bg, fg, acc, catName };
 }
 
-export function TxCard({ data, t, onTap, selected, selectable, onLongPress, prevBal, withDay }: { data: AppData; t: Transaction; onTap: (t: Transaction) => void; selected?: boolean; selectable: boolean; onLongPress?: (t: Transaction) => void; prevBal?: PrevBalanceTable | null; /** 2.4 首頁：時間前面加「今天／昨天／11/18」 */ withDay?: boolean }) {
+export function TxCard({ data, t, onTap, selected, selectable, onLongPress, prevBal, withDay }: { data: AppData; t: Transaction; onTap: (t: Transaction) => void; selected?: boolean; selectable: boolean; onLongPress?: (t: Transaction, at: LongPressAt) => void; prevBal?: PrevBalanceTable | null; /** 2.4 首頁：時間前面加「今天／昨天／11/18」 */ withDay?: boolean }) {
   const d = new Date(t.occurredAt);
   const { icon, title, amt, cls, bg, fg, acc } = txView(data, t);
   // 記帳前餘額：轉帳那列沒有帳戶欄位，這版先不顯示；不動餘額的（未付預算、先欠）查不到＝不顯示

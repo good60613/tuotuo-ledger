@@ -1,5 +1,6 @@
 // 功能開關集中在這裡。之後若改成付費功能，只要改這個檔案的判斷條件。
 import type { Settings } from './data/types';
+import { ACC_INTRO } from './config';
 
 /** 我先付／朋友付功能是否開啟（缺值＝開啟）。關掉只影響「能不能新記」，已存在的照常顯示與計算 */
 export function advanceOwedOn(settings: Pick<Settings, 'advanceOwedEnabled'> | undefined): boolean {
@@ -29,6 +30,13 @@ export function notifHideLockOn(settings: Pick<Settings, 'notifHideOnLock'> | un
 /** 首頁剩餘可用旁是否顯示「平均／日」（2.6，缺值＝關閉） */
 export function dailyAvgOn(settings: Pick<Settings, 'dailyAvg'> | undefined): boolean {
   return settings?.dailyAvg === true;
+}
+
+/** 3.6.5 進記帳頁的帳戶聚焦總時間（毫秒）：缺值＝預設，超出範圍就夾回來 */
+export function accIntroMs(settings: Pick<Settings, 'accIntroMs'> | undefined): number {
+  const v = settings?.accIntroMs;
+  if (typeof v !== 'number' || !Number.isFinite(v)) return ACC_INTRO.defaultMs;
+  return Math.min(ACC_INTRO.maxMs, Math.max(ACC_INTRO.minMs, v));
 }
 
 /** 記帳頁選帳戶是否用方塊排法（3.6，缺值＝條列） */
