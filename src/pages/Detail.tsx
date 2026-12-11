@@ -1,11 +1,11 @@
 import { Icon } from '../components/Icon';
 // 明細頁（右一）：時間軸列出每一筆。2.2：頂部浮動小條、底部篩選膠囊列（帳戶｜日期｜分類｜類型｜🔍）
 import { useState } from 'preact/hooks';
-import { useAppState, setState, getState, updateData, showToast, confirmDanger, pageIndex } from '../store';
+import { useAppState, setState, getState, updateData, showToast, pageIndex } from '../store';
 import { JumpBack } from '../components/JumpBack';
 import { AmountFlash } from '../components/AmountFlash';
 import { useBackLayer } from '../backNav';
-import { canMoveTx, slotTime, moveTx, deleteMany, restoreDeleted, type DropSlot } from '../data/txMove';
+import { canMoveTx, slotTime, moveTx, type DropSlot } from '../data/txMove';
 import { OpError } from '../data/ops';
 import { shortDay, hm } from '../format';
 import type { TxDragOptions } from '../gestures/txDrag';
@@ -16,7 +16,8 @@ import { BottomBar } from '../components/BottomBar';
 import { CollapseHead } from '../components/CollapseHead';
 import { FilterBar } from '../components/FilterBar';
 import { matchSearch, matchType } from '../detailFilter';
-import { openTx, quickEntry } from '../actions';
+import { openTx, quickEntry, askDeleteTxs } from '../actions';
+import { openRing } from '../gestures/ring';
 import { money } from '../format';
 import { prevBalances } from '../data/prevBalance';
 import { prevBalanceOn } from '../features';
@@ -48,24 +49,8 @@ export function DetailPage() {
   useBackLayer(s.page === pageIndex('明細') && multi !== null, exitMulti);
   const toggle = (id: string) => setMulti((m) => (m ? (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]) : m));
 
-  /** 確認後刪除（拖去垃圾桶、多選共用）；刪完給〔復原〕 */
-  const askDelete = async (ids: string[]) => {
-    if (ids.length === 0) return;
-    const ok = await confirmDanger(ids.length === 1 ? '刪除這筆紀錄？' : `刪除這 ${ids.length} 筆紀錄？`, '帳戶餘額會跟著改變。刪除後可以在提示條按〔復原〕。');
-    if (!ok) return;
-    const r = deleteMany(getState().data, ids);
-    if (r.deleted.length) updateData(() => r.data);
-    exitMulti();
-    const skip = r.skipped.length ? `（${r.skipped.length} 筆不能刪：${r.skipped[0].reason}）` : '';
-    if (r.deleted.length === 0) {
-      showToast(r.skipped[0]?.reason ?? '沒有刪除任何紀錄');
-      return;
-    }
-    showToast(`已刪除 ${r.deleted.length} 筆${skip}`, () => {
-      updateData((x) => restoreDeleted(x, r.deleted));
-      showToast('已復原');
-    });
-  };
+  /** 確認後刪除（拖去垃圾桶、多選、長按選單共用；3.6.5 搬到 actions.ts）；刪完離開多選 */
+  const askDelete = (ids: string[]) => askDeleteTxs(ids, exitMulti);
 
   const drag: TxDragOptions | undefined = multi
     ? undefined
@@ -79,6 +64,20 @@ export function DetailPage() {
         onEnd: () => setState({ dragging: false }),
         onCantDrag: () => showToast('轉帳、校正這類紀錄不能拖曳換位置（長按放開可多選）'),
         onTrash: (id) => void askDelete([id]),
+        // 3.6.5 長按：旁邊彈出編輯、刪除、多選（拖過去或放開後點都可以）
+        ring: (id, x, y) => {
+          const t = getState().data.transactions.find((v) => v.id === id);
+          if (!t) return null;
+          return openRing({
+            place: { kind: 'point', x, y },
+            items: [
+              { key: 'edit', label: '編輯', icon: 'pencil', tone: 'edit' },
+              { key: 'delete', label: '刪除', icon: 'trash-2', tone: 'delete' },
+              { key: 'multi', label: '多選', icon: 'square-check', tone: 'multi' },
+            ],
+            onPick: (k) => (k === 'edit' ? openTx(t) : k === 'delete' ? void askDelete([id]) : setMulti([id])),
+          });
+        },
         onDrop: (id: string, slot: DropSlot) => {
           const data = getState().data;
           const at = slotTime(data, id, slot);

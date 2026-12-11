@@ -2,6 +2,7 @@
 import type { Transaction } from './data/types';
 import { getState, openOverlay, updateData, showToast, ask, confirmDanger, replaceData, setState, goPage, PAGES } from './store';
 import { clearSample } from './data/reset';
+import { deleteMany, restoreDeleted } from './data/txMove';
 import { blankData } from './data/seed';
 import { batchItems, revertBatch, deleteTransaction } from './data/ops';
 import { accountName } from './selectors';
@@ -100,4 +101,26 @@ export async function clearSampleAndStart(askFirst = true): Promise<boolean> {
   goPage(PAGES.indexOf('設定'));
   showToast('範例已清空，先新增你的第一個帳戶吧');
   return true;
+}
+
+/**
+ * 確認後刪除幾筆紀錄（明細拖去垃圾桶、多選、3.6.5 長按選單共用）；刪完給〔復原〕。
+ * after：真的刪了之後要做的事（例如離開多選）
+ */
+export async function askDeleteTxs(ids: string[], after?: () => void) {
+  if (ids.length === 0) return;
+  const ok = await confirmDanger(ids.length === 1 ? '刪除這筆紀錄？' : `刪除這 ${ids.length} 筆紀錄？`, '帳戶餘額會跟著改變。刪除後可以在提示條按〔復原〕。');
+  if (!ok) return;
+  const r = deleteMany(getState().data, ids);
+  if (r.deleted.length) updateData(() => r.data);
+  after?.();
+  const skip = r.skipped.length ? `（${r.skipped.length} 筆不能刪：${r.skipped[0].reason}）` : '';
+  if (r.deleted.length === 0) {
+    showToast(r.skipped[0]?.reason ?? '沒有刪除任何紀錄');
+    return;
+  }
+  showToast(`已刪除 ${r.deleted.length} 筆${skip}`, () => {
+    updateData((x) => restoreDeleted(x, r.deleted));
+    showToast('已復原');
+  });
 }

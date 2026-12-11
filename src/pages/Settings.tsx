@@ -1,5 +1,5 @@
 // 設定（右二）：只放讓其他功能能運作的項目。
-import { advanceOwedOn, glassOn, detailHome, prevBalanceOn, notifBarOn, notifHideLockOn, entryAccountMode, dailyAvgOn } from '../features';
+import { advanceOwedOn, glassOn, detailHome, prevBalanceOn, notifBarOn, notifHideLockOn, entryAccountMode, dailyAvgOn, accIntroMs } from '../features';
 import type { ComponentChildren } from 'preact';
 import type { Settings } from '../data/types';
 import { fontById, DEFAULT_APP_FONT } from '../fonts';
@@ -146,7 +146,7 @@ const dragCls = (id: string, drag: DragState | null) =>
   !drag ? '' : drag.id === id ? ' lifted' : drag.over === id ? ' over' : '';
 import { money } from '../format';
 import { pinnedCount } from '../data/notes';
-import { SETTLE, ICON } from '../config';
+import { SETTLE, ICON, ACC_INTRO } from '../config';
 import { AccountIcon } from '../components/AccountIcon';
 import { Icon } from '../components/Icon';
 import { ACCOUNT_ICONS, ICON_LABELS } from '../icons';
@@ -583,6 +583,16 @@ export function SettingsPage() {
                 {([['last', '上一筆用的'], ['first', '第一個']] as const).map(([k, label]) => (
                   <button key={k} class={entryAccountMode(d.settings) === k ? 'on' : ''} onClick={() => setSetting({ entryAccount: k })}>
                     {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div class="setting-row">
+              <span>記帳頁帳戶提醒</span>
+              <div class="mini-seg">
+                {ACC_INTRO.choices.map((ms) => (
+                  <button key={ms} class={accIntroMs(d.settings) === ms ? 'on' : ''} onClick={() => setSetting({ accIntroMs: ms })}>
+                    {ms / 1000} 秒
                   </button>
                 ))}
               </div>

@@ -21,7 +21,7 @@ import { CategoryForm, TagManager } from '../components/Editors';
 import { useAppState } from '../store';
 import { ENTRY_ROW, DRAG_MARK, GESTURE, LONG_OK } from '../config';
 import { toLocalInput, fromLocalInput, money } from '../format';
-import { advanceOwedOn } from '../features';
+import { advanceOwedOn, accIntroMs } from '../features';
 import { blockClicks } from '../gestures/guard';
 import { useNoteKeyboard } from '../noteKeyboard';
 import {
@@ -757,7 +757,7 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
       {flash && <AmountFlash key={flash.id} flash={flash} />}
 
       {/* 3.6.3 進來時中央浮出目前帳戶（觸發時機同 3.6.2 的按鈕閃爍：新記一筆才播，編輯舊帳不播） */}
-      {intro && <AccIntro account={intro.account} transfer={intro.transfer} />}
+      {intro && <AccIntro account={intro.account} transfer={intro.transfer} totalMs={accIntroMs(d.settings)} />}
 
       {sheet === 'account' && <AccountPicker layoutToggle title="選擇帳戶" value={accountId} onPick={pickAccount} onClose={() => setSheet(null)} />}
       {sheet === 'from' && <AccountPicker layoutToggle title="從哪個帳戶" value={accountId} onPick={setAccountId} onClose={() => setSheet(null)} />}

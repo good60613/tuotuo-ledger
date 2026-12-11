@@ -12,8 +12,8 @@ import { Balls } from '../components/Balls';
 import { SideNotes, type SideNote } from '../components/SideNotes';
 import type { DropTarget } from '../gestures/cardDrag';
 import { money, mdLabel, weekday } from '../format';
-import { TxCard } from '../components/TxList';
-import { openTx, quickEntry, clearSampleAndStart } from '../actions';
+import { TxCard, type LongPressAt } from '../components/TxList';
+import { openTx, quickEntry, clearSampleAndStart, askDeleteTxs } from '../actions';
 import { pickQuoteMood } from '../quotes';
 import { tapCounter, quoteEgg } from '../eggs';
 import { coinSrc, resolveCoin, type CoinPick } from '../coins';
@@ -21,7 +21,7 @@ import { HOME, HOME_SUM, BOTTOM_BAR, DAILY_QUOTA, EGG } from '../config';
 import { Icon } from '../components/Icon';
 import { AmountFlash } from '../components/AmountFlash';
 import { CloudBar } from '../components/CloudBar';
-import { LiftRing, ringAnchor, type RingAnchor } from '../components/LiftRing';
+import { openRing, ringOpen, type Ring } from '../gestures/ring';
 import type { Transaction } from '../data/types';
 
 /** 最近紀錄：依發生時間由新到舊 */
@@ -44,8 +44,8 @@ export function HomePage() {
   const [liftBall, setLiftBall] = useState<string | null>(null);
   const [hover, setHover] = useState<DropTarget | null>(null);
   const lifting = !!lifted || !!liftBall;
-  /** 3.6.4 長按帳戶卡時彈出的環形選單位置（拿起小帳戶球時沒有） */
-  const [ring, setRing] = useState<RingAnchor | null>(null);
+  /** 3.6.4 長按帳戶卡時彈出的環形選單（3.6.5 改用共用的 gestures/ring.ts；拿起小帳戶球時沒有） */
+  const ringRef = useRef<Ring | null>(null);
   const liftName = lifted?.name ?? (liftBall ? KIND_LABEL[liftBall as AccountKind] : '');
 
   // 2.4 拖拖小語：每次回到首頁（換頁回來、關掉記帳頁等畫面回來）換一句
@@ -95,10 +95,14 @@ export function HomePage() {
   liftedRef.current = lifting;
   const [cardsMax, setCardsMax] = useState<number | null>(null);
   const [recentN, setRecentN] = useState(0);
-  // 3.6.4 在最近紀錄裡滑動時帳戶區收起（見下面 foldUp 的 effect）
-  const [foldUp, setFoldUp] = useState(false);
-  const foldRef = useRef(foldUp);
-  foldRef.current = foldUp;
+  // 3.6.5 最近紀錄收合（見下面 expand／collapse）：foldH＝展開時紀錄框往上蓋多高；foldPhase：none／up／closing
+  const [foldH, setFoldH] = useState<number | null>(null);
+  const [foldPhase, setFoldPhase] = useState<'none' | 'up' | 'closing'>('none');
+  const foldRef = useRef(false);
+  const foldHRef = useRef(foldH);
+  foldHRef.current = foldH;
+  const foldPhaseRef = useRef(foldPhase);
+  foldPhaseRef.current = foldPhase;
   const cardRows = Math.ceil(banks.length / 2);
   // 3.6.4 螢幕太矮、最近紀錄放不到 recentMinRows 筆時，帳戶區自動變矮（在帳戶區裡捲動）
   const scrollable = banks.length > HOME.maxCardRows * 2 || (cardsMax !== null && cardRows > 1);
@@ -136,58 +140,102 @@ export function HomePage() {
   useEffect(() => {
     if (onHome && listRef.current) listRef.current.scrollTop = 0;
   }, [onHome]);
-  // 3.6.4 在最近紀錄裡滑動：帳戶區收起、紀錄框往上長；停手一下自動縮回。離開首頁、拿起東西時不動作
-  const foldTimer = useRef<ReturnType<typeof setTimeout>>();
+  // 3.6.5 最近紀錄收合：往上滑就展開（紀錄框整塊往上蓋住帳戶區）；展開後滑到最上面再往下拉就收回。
+  // 不再用計時自動縮回。動畫只動 transform（WAAPI），版面只在開始／結束各變一次，手機上比較順。
+  const acctsRef = useRef<HTMLDivElement>(null);
   const liftingRef = useRef(lifting);
   liftingRef.current = lifting;
-  useEffect(() => {
-    if (!onHome) {
-      clearTimeout(foldTimer.current);
-      setFoldUp(false);
+  const foldAnim = useRef<Animation | null>(null);
+  const reduce = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const expand = () => {
+    if (foldRef.current || !acctsRef.current) return;
+    const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--home-gap')) || HOME.gapPx;
+    foldRef.current = true;
+    setFoldH(acctsRef.current.offsetHeight + gap);
+    setFoldPhase('up');
+  };
+  const collapse = () => {
+    if (foldPhaseRef.current !== 'up' || foldH === null) return;
+    const el = recentRef.current;
+    setFoldPhase('closing');
+    if (!el || reduce()) return finishCollapse();
+    foldAnim.current?.cancel();
+    const a = el.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${foldHRef.current}px)` }], {
+      duration: HOME.recentFoldMs,
+      easing: 'cubic-bezier(.4, 0, .2, 1)',
+      fill: 'forwards',
+    });
+    foldAnim.current = a;
+    a.onfinish = finishCollapse;
+    // 保險：動畫沒跑完（例如切到背景）時間到也收好
+    setTimeout(() => foldPhaseRef.current === 'closing' && finishCollapse(), HOME.recentFoldMs + 150);
+  };
+  const finishCollapse = () => {
+    foldRef.current = false;
+    setFoldH(null);
+    setFoldPhase('none');
+  };
+  // 展開：版面一次到位（紀錄框變高、往上蓋），再從原來的位置滑上去；收回結束時拿掉動畫（同一幀換回原版面）
+  useLayoutEffect(() => {
+    const el = recentRef.current;
+    if (!el) return;
+    if (foldPhase === 'none') {
+      foldAnim.current?.cancel();
+      foldAnim.current = null;
+    } else if (foldPhase === 'up' && foldH !== null && !foldAnim.current && !reduce()) {
+      const a = el.animate([{ transform: `translateY(${foldH}px)` }, { transform: 'translateY(0)' }], {
+        duration: HOME.recentFoldMs,
+        easing: 'cubic-bezier(.2, 0, 0, 1)',
+      });
+      foldAnim.current = a;
+      a.onfinish = () => {
+        if (foldAnim.current === a) foldAnim.current = null;
+      };
     }
+  }, [foldPhase, foldH]);
+  useEffect(() => {
+    if (!onHome && foldRef.current) finishCollapse();
   }, [onHome]);
+  const foldFns = useRef({ expand, collapse });
+  foldFns.current = { expand, collapse };
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;
-    let touching = false;
-    const later = () => {
-      clearTimeout(foldTimer.current);
-      if (!touching) foldTimer.current = setTimeout(() => setFoldUp(false), HOME.recentIdleMs);
+    let y0 = 0;
+    let anchor: number | null = null;
+    const busy = () => liftingRef.current || ringOpen();
+    const start = (e: TouchEvent) => {
+      y0 = e.touches[0]?.clientY ?? 0;
+      anchor = null;
     };
-    const grow = () => {
-      if (liftingRef.current) return;
-      if (!foldRef.current && el.scrollHeight <= el.clientHeight + 1) return; // 全部看得到，不用長
-      foldRef.current = true;
-      setFoldUp(true);
-      later();
+    const move = (e: TouchEvent) => {
+      if (busy()) return;
+      const y = e.touches[0]?.clientY ?? 0;
+      if (!foldRef.current) {
+        // 手指往上滑（看更舊的）而且紀錄還有沒露出來的 → 展開
+        if (y0 - y > HOME.foldStartPx && el.scrollHeight > el.clientHeight + 1) foldFns.current.expand();
+        return;
+      }
+      // 已展開：到最上面了還繼續往下拉 → 收回
+      if (el.scrollTop > 0) {
+        anchor = null;
+        return;
+      }
+      if (anchor === null) anchor = y;
+      if (y - anchor > HOME.foldPullPx) foldFns.current.collapse();
     };
-    const down = () => {
-      touching = true;
-      clearTimeout(foldTimer.current);
+    const wheel = (e: WheelEvent) => {
+      if (busy()) return;
+      if (e.deltaY > 0 && !foldRef.current && el.scrollHeight > el.clientHeight + 1) foldFns.current.expand();
+      else if (e.deltaY < 0 && foldRef.current && el.scrollTop <= 0) foldFns.current.collapse();
     };
-    const up = () => {
-      touching = false;
-      // 有展開才排縮回；只是點一下（沒滑）不會展開
-      if (foldRef.current) later();
-    };
-    // 慣性捲動中也算「還在滑」
-    const scrolled = () => {
-      if (foldRef.current) later();
-    };
-    el.addEventListener('touchstart', down, { passive: true });
-    el.addEventListener('touchmove', grow, { passive: true });
-    el.addEventListener('touchend', up, { passive: true });
-    el.addEventListener('touchcancel', up, { passive: true });
-    el.addEventListener('wheel', grow, { passive: true });
-    el.addEventListener('scroll', scrolled, { passive: true });
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: true });
+    el.addEventListener('wheel', wheel, { passive: true });
     return () => {
-      clearTimeout(foldTimer.current);
-      el.removeEventListener('touchstart', down);
-      el.removeEventListener('touchmove', grow);
-      el.removeEventListener('touchend', up);
-      el.removeEventListener('touchcancel', up);
-      el.removeEventListener('wheel', grow);
-      el.removeEventListener('scroll', scrolled);
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('wheel', wheel);
     };
   }, []);
   // 拿起帳戶卡／球時：手指靠近紀錄框上下緣就自動捲動，才拖得到框外的紀錄
@@ -281,7 +329,41 @@ export function HomePage() {
     },
   };
 
+  /** 3.6.4／3.6.5 長按帳戶卡的環形選單：收入、支出、轉帳（拖過去或放開後點都可以） */
+  const openCardRing = (acc: Account, rect: DOMRect): Ring =>
+    openRing({
+      place: { kind: 'side', rect },
+      items: [
+        { key: 'income', label: '收入', icon: 'plus', tone: 'income', drop: 'income' },
+        { key: 'expense', label: '支出', icon: 'minus', tone: 'expense', drop: 'expense' },
+        { key: 'transfer', label: '轉帳', icon: 'arrow-left-right', tone: 'transfer', drop: 'transfer' },
+      ],
+      onPick: (k) => {
+        if (k === 'transfer') openOverlay({ kind: 'entry', mode: 'transfer', accountId: acc.id, toAccountId: null });
+        else openOverlay({ kind: 'entry', mode: k as 'income' | 'expense', accountId: acc.id });
+      },
+    });
+  const closeCardRing = () => {
+    ringRef.current?.close();
+    ringRef.current = null;
+  };
+
+  /** 3.6.5 長按最近紀錄的一筆：編輯、刪除 */
+  const onRecentHold = (tx: Transaction, at: LongPressAt) => {
+    const r = openRing({
+      place: { kind: 'point', x: at.x, y: at.y },
+      items: [
+        { key: 'edit', label: '編輯', icon: 'pencil', tone: 'edit' },
+        { key: 'delete', label: '刪除', icon: 'trash-2', tone: 'delete' },
+      ],
+      onPick: (k) => (k === 'edit' ? openTx(tx) : void askDeleteTxs([tx.id])),
+    });
+    setState({ dragging: true });
+    r.track(at.pointerId, () => setState({ dragging: false }));
+  };
+
   const onDrop = (acc: Account, target: DropTarget) => {
+    closeCardRing();
     if (target.kind === 'tx') {
       reassign(acc, target.id, '');
     } else if (target.kind === 'expense' || target.kind === 'income') {
@@ -437,7 +519,7 @@ export function HomePage() {
       </div>
 
       {/* 3.6.4 帳戶區（卡片＋小帳戶球）：在最近紀錄裡滑動時收起，讓紀錄框往上長 */}
-      <div class={`home-accts${foldUp ? ' folded' : ''}`} style={{ '--fold-ms': `${HOME.recentFoldMs}ms` }}>
+      <div ref={acctsRef} class={`home-accts${foldPhase === 'up' ? ' folded' : ''}`} style={{ '--fold-ms': `${HOME.recentFoldMs}ms` }}>
       <div class="home-accts-in">
       <div
         ref={cardsRef}
@@ -455,13 +537,18 @@ export function HomePage() {
               setLifted(acc);
               setHover(null);
               const el = cardsRef.current?.querySelector(`[data-drop="account:${acc.id}"]`);
-              setRing(el ? ringAnchor(el) : null);
+              if (el) ringRef.current = openCardRing(acc, el.getBoundingClientRect());
               setState({ dragging: true });
             }}
             onHover={setHover}
             onDrop={onDrop}
             onEnd={() => {
-              setRing(null);
+              // 放開了：放在球或別張卡上會在 onDrop 收掉；沒放到東西 → 球留著浮動、可以點
+              const r = ringRef.current;
+              if (r) setTimeout(() => {
+                if (ringRef.current === r) ringRef.current = null;
+                r.float();
+              }, 0);
               setLifted(null);
               setHover(null);
               setState({ dragging: false });
@@ -475,11 +562,14 @@ export function HomePage() {
       </div>
       </div>
 
-      {ring && lifted && !liftBall && <LiftRing anchor={ring} />}
 
       {/* 最近紀錄：實心卡，貼在導覽列上方、填滿剩下的高度。
           2.4：每列用明細頁的紀錄列；拿起帳戶卡時上方出現一排「支出／收入」放置區，下面的紀錄可當放置目標（改帳戶） */}
-      <div class="home-recent" ref={recentRef} style={{ minHeight: `${HOME.dropZoneMinPx + HOME.dragHintPx}px` }}>
+      <div
+        class={`home-recent${foldH !== null ? ' folded' : ''}`}
+        ref={recentRef}
+        style={{ minHeight: `${HOME.dropZoneMinPx + HOME.dragHintPx}px`, '--fold-h': `${foldH ?? 0}px` }}
+      >
         <div
           class="recent-card"
           style={{
@@ -512,7 +602,7 @@ export function HomePage() {
           <div class="recent-list" ref={listRef} style={{ maxHeight: `${recentN * HOME.recentRowPx}px` }}>
             {recent.map((x) => (
               <div key={x.id} class={`recent-slot${canReassign(x) ? '' : ' no-drop'}`} data-drop={canReassign(x) ? `tx:${x.id}` : undefined}>
-                <TxCard data={d} t={x} onTap={openTx} selectable={false} withDay />
+                <TxCard data={d} t={x} onTap={openTx} selectable={false} withDay onLongPress={onRecentHold} />
               </div>
             ))}
             {recent.length === 0 && <div class="recent-empty muted small">還沒有紀錄</div>}

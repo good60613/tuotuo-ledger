@@ -113,15 +113,14 @@ export const HOME = {
   /** 3.6.4 首頁最近紀錄的紀錄列高度（明細頁不變） */
   recentCardPx: 42,
   /**
-   * 3.6.4 在最近紀錄裡往下滑：紀錄框往上長、帳戶區收起；停手 recentIdleMs 後自動縮回。
-   * recentFoldMs＝收起／展開的動畫時間
+   * 3.6.5 最近紀錄收合：手指往上滑 foldStartPx 就展開（紀錄框往上蓋住帳戶區）；
+   * 展開後滑到最上面、再往下拉 foldPullPx 就收回。recentFoldMs＝動畫時間（只動 transform，手機上比較順）
    */
-  recentIdleMs: 2500,
+  foldStartPx: 12,
+  foldPullPx: 36,
+  recentFoldMs: 280,
   /** 3.6.4 最近紀錄至少顯示幾筆：放不下時帳戶區自動變矮（改在帳戶區裡捲動） */
   recentMinRows: 2,
-  recentFoldMs: 260,
-  /** 3.6.4 長按帳戶卡的環形選單：球的直徑、離卡片內側邊緣多遠、三顆球上下間隔角度 */
-  ring: { ballPx: 54, reachPx: 34, spreadDeg: 58, radiusPx: 72 },
   /** 2.4：最近紀錄最底下那一列（快速記一筆＋logo＋拖拖小語）的高度 */
   quoteRowPx: 56,
   /** 2.4：拿起帳戶卡時，「支出／收入」放置區縮成一排的高度（下面照樣顯示紀錄，可當放置目標）。
@@ -331,8 +330,18 @@ export const LONG_OK = { tapMaxMs: 250, holdMs: 500, chargeDelayMs: 100, vibrate
 /** 3.6 記完浮現的金額（記帳頁的小提示、首頁金額卡）：漸入、停留、漸出（毫秒） */
 export const AMOUNT_FLASH = { inMs: 300, stayMs: 900, outMs: 300 } as const;
 
-/** 3.6.3 進記帳頁時畫面中央浮出目前帳戶：淡入、停留、淡出（毫秒），總長約 1.5 秒 */
-export const ACC_INTRO = { inMs: 200, stayMs: 900, outMs: 400 } as const;
+/**
+ * 3.6.5 環形選單（帳戶卡、最近紀錄、明細紀錄長按）：球的直徑、弧的半徑、
+ * 帳戶卡時圓心在卡片內側邊緣往內 reachPx、上下間隔角 spreadDeg；紀錄列時左右間隔角 pointSpreadDeg；
+ * 離螢幕邊至少 edgePx；手指離球邊 hitPadPx 內也算指到。放開後浮動 floatMs 沒點就用 fadeMs 慢慢淡掉。
+ */
+export const RING = { ballPx: 54, radiusPx: 76, reachPx: 34, spreadDeg: 58, pointSpreadDeg: 52, edgePx: 8, hitPadPx: 10, floatMs: 5000, fadeMs: 900 } as const;
+
+/**
+ * 3.6.3 進記帳頁時畫面中央浮出目前帳戶（3.6.4 加聚光燈）。
+ * 3.6.5 總時間可在設定調（choices，預設 defaultMs）；淡入、淡出各佔總時間的 inRatio、outRatio，其餘是停留
+ */
+export const ACC_INTRO = { defaultMs: 1000, minMs: 500, maxMs: 2000, choices: [500, 1000, 1500, 2000], inRatio: 0.15, outRatio: 0.3 } as const;
 
 /**
  * 3.6.3 記完回到首頁：金額浮出後縮小飛到它的歸屬（帳戶卡、小帳戶球或底部「待辦」），目的地輕彈一下。

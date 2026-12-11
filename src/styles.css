@@ -642,22 +642,35 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 
 /* 首頁版面（第三批第 3 項）：卡片 → 球 → 最近紀錄 → 金額（底部固定） */
 .home > .home-head, .home .drag-hint, .home > .cards, .home > .balls { flex: none; }
-/* 3.6.4 帳戶區（卡片＋球）包一層：在最近紀錄裡滑動時收起（高度 1fr → 0fr），紀錄框往上長 */
-.home-accts { flex: none; display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--fold-ms, 260ms) ease, opacity var(--fold-ms, 260ms) ease, margin var(--fold-ms, 260ms) ease; }
-.home-accts-in { min-height: 0; display: flex; flex-direction: column; gap: var(--home-gap, 12px); }
+/* 3.6.4 帳戶區（卡片＋球）包一層。3.6.5 收合改成：最近紀錄整塊往上蓋住帳戶區（只動 transform，見 Home.tsx），帳戶區只淡出 */
+.home-accts { flex: none; transition: opacity var(--fold-ms, 280ms) ease; }
+.home-accts-in { display: flex; flex-direction: column; gap: var(--home-gap, 12px); }
 .home-accts-in > .cards, .home-accts-in > .balls { flex: none; }
-.home-accts.folded { grid-template-rows: 0fr; opacity: 0; margin-bottom: calc(-1 * var(--home-gap, 12px)); pointer-events: none; }
-.home-accts.folded .home-accts-in { overflow: hidden; }
+.home-accts.folded { opacity: 0; pointer-events: none; }
+.home-recent { position: relative; z-index: 2; }
+.home-recent.folded { margin-top: calc(-1 * var(--fold-h, 0px)); }
+.home-recent.folded .recent-card { box-shadow: 0 -6px 18px var(--shadow-sm); }
 @media (prefers-reduced-motion: reduce) { .home-accts { transition-duration: 1ms; } }
-/* 3.6.4 長按帳戶卡的環形選單：三顆球（收入、支出、轉帳）掛在 body 上，蓋在拖曳中的卡片上面 */
-.lift-ring { position: fixed; inset: 0; z-index: 1001; pointer-events: none; }
+/* 3.6.5 環形選單（共用，見 gestures/ring.ts）：掛在 body 上，蓋在拖曳中的東西上面 */
+.ring-layer { position: fixed; inset: 0; z-index: 1001; pointer-events: none; transition: opacity var(--ring-fade, 900ms) ease; }
+.ring-layer.fading { opacity: 0; }
 .ring-ball { position: absolute; width: var(--ring-ball); height: var(--ring-ball); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 11px; font-weight: 700; color: var(--on-color); background: var(--rb); border: 2px solid color-mix(in srgb, var(--rb) 70%, white); box-shadow: 0 6px 16px var(--shadow-md); pointer-events: auto; animation: ring-pop .18s ease-out both; transition: transform .1s; }
-.ring-ball.ring-income { --rb: var(--income); }
-.ring-ball.ring-expense { --rb: var(--expense); }
-.ring-ball.ring-transfer { --rb: var(--transfer); }
+.ring-ball .icon { display: block; }
+.ring-ball.tone-income { --rb: var(--income); }
+.ring-ball.tone-expense, .ring-ball.tone-delete { --rb: var(--expense); }
+.ring-ball.tone-transfer { --rb: var(--transfer); }
+.ring-ball.tone-edit { --rb: var(--accent); }
+.ring-ball.tone-multi { --rb: var(--budget); }
 .ring-ball.drop-hover { transform: scale(1.18); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rb) 35%, transparent), 0 8px 20px var(--shadow-md); }
+/* 放開後：留在原地輕輕放大縮小（不是閃爍），可以點 */
+.ring-layer.floating .ring-ball { animation: ring-breathe 1.8s ease-in-out infinite; }
+.ring-layer.floating .ring-ball:active { transform: scale(.92); }
 @keyframes ring-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .ring-ball { animation-name: flash-fade-in; } }
+@keyframes ring-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) {
+  .ring-ball { animation-name: flash-fade-in; }
+  .ring-layer.floating .ring-ball { animation: none; }
+}
 /* 超過 3 排：卡片區內上下捲動。卡片改成允許瀏覽器直向捲動，
    還沒到長按時間就移動＝瀏覽器接手捲動（卡片長按自動取消）；長按到了才拿起、擋住捲動 */
 .cards.scrollable { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
