@@ -148,6 +148,7 @@ export function App() {
           <button
             key={id}
             class={`nav-item${i === s.page ? ' active' : ''}`}
+            data-nav={id}
             onClick={() => {
               goPage(i);
               if (i === HOME_PAGE) setHomeTick((n) => n + 1);

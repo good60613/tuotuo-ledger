@@ -87,9 +87,23 @@ function OkKey({ label, off, onOk, onHold }: { label: string; off: boolean; onOk
   );
 }
 
-// 五欄：左三欄數字、第四欄運算（÷ × + −）、第五欄 AC／退格／OK（OK 佔兩格高）
-const KEYS: CalcKey[] = ['7', '8', '9', '÷', 'AC', '4', '5', '6', '×', '⌫', '1', '2', '3', '+'];
-const LAST_ROW: CalcKey[] = ['00', '0', '.', '−'];
+// 3.6.3 五欄五列：左三欄數字、第四欄運算（÷ × − + ＝）、第五欄 AC／退格／OK（OK 佔第 3～5 列）。
+// null＝保留格：空白、按了沒反應，位置留著
+const TOP: (CalcKey | null)[] = [null, null, '%', '÷', 'AC', '7', '8', '9', '×', '⌫', '4', '5', '6', '−'];
+const BOTTOM: CalcKey[] = ['1', '2', '3', '+', '00', '0', '.', '='];
+
+function Key({ k, onKey }: { k: CalcKey | null; onKey: (k: CalcKey) => void }) {
+  if (k === null) return <div class="calc-key blank" aria-hidden="true" />;
+  return (
+    <button
+      class={`calc-key${'÷×−+=%'.includes(k) ? ' op' : k === 'AC' || k === '⌫' ? ' fn' : ''}`}
+      onClick={() => onKey(k)}
+      aria-label={k === '⌫' ? '退格' : undefined}
+    >
+      {k === '⌫' ? <Icon name={UI_ICONS['退格']} size={22} /> : k}
+    </button>
+  );
+}
 
 export function Calculator({ onKey, onOk, okLabel, okDisabled, onOkHold }: Props) {
   return (
@@ -98,22 +112,9 @@ export function Calculator({ onKey, onOk, okLabel, okDisabled, onOkHold }: Props
       data-no-swipe
       style={{ '--calc-row': `${CALC.rowHeightPx}px`, '--calc-row-short': `${CALC.shortRowHeightPx}px`, '--calc-gap': `${CALC.gapPx}px` }}
     >
-      {KEYS.map((k) => (
-        <button
-          key={k}
-          class={`calc-key${'÷×−+'.includes(k) ? ' op' : k === 'AC' || k === '⌫' ? ' fn' : ''}`}
-          onClick={() => onKey(k)}
-          aria-label={k === '⌫' ? '退格' : undefined}
-        >
-          {k === '⌫' ? <Icon name={UI_ICONS['退格']} size={22} /> : k}
-        </button>
-      ))}
+      {TOP.map((k, i) => <Key key={i} k={k} onKey={onKey} />)}
       <OkKey label={okLabel} off={okDisabled} onOk={onOk} onHold={onOkHold} />
-      {LAST_ROW.map((k) => (
-        <button key={k} class={`calc-key${'÷×−+'.includes(k) ? ' op' : ''}`} onClick={() => onKey(k)}>
-          {k}
-        </button>
-      ))}
+      {BOTTOM.map((k) => <Key key={k} k={k} onKey={onKey} />)}
     </div>
   );
 }

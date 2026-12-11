@@ -8,6 +8,7 @@ import { sampleData } from './data/seed';
 import { TOAST_MS, TOAST_EXIT_MS, TRANSITION, RECURRING_CHECK_MS } from './config';
 import { postDueRecurring } from './data/recurring';
 import { makeFlash, FLASH_TOTAL_MS, type Flash } from './components/AmountFlash';
+import { flyTargetOf, lightRows } from './amountFly';
 import { boot, ensureDailySnapshot, loadSnapshotData, replaceWithSnapshot, type BlockReason } from './data/boot';
 import type { SnapshotReason } from './data/snapshots';
 
@@ -345,12 +346,16 @@ function showPage(p: number, fade: boolean) {
 
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
 /** 3.6 記完一筆回到首頁：金額區浮現這一筆。底下那頁沒有首頁金額區（例如在統計頁記的）就不顯示；後一筆取代前一筆 */
-export function flashAmount(f: Omit<Flash, 'id'> | undefined) {
+export function flashAmount(f: Omit<Flash, 'id'> | undefined, ids: string[] = []) {
   if (!f) return;
   const page = pageOrder(state.data.settings)[state.page];
+  // 3.6.3 回到明細頁：不飛，新的那一列亮一下
+  if (page === '明細') lightRows(ids);
   if (page !== '首頁' && !(detailHome(state.data.settings) && page === '明細')) return;
   clearTimeout(flashTimer);
-  setState({ amountFlash: { ...makeFlash(f), page } });
+  // 3.6.3 回到首頁：浮出後飛到它的歸屬
+  const to = page === '首頁' ? flyTargetOf(state.data, state.data.transactions.filter((t) => ids.includes(t.id))) : undefined;
+  setState({ amountFlash: { ...makeFlash({ ...f, to }), page } });
   // 多留一點時間：記帳頁關掉後金額區才露出來
   flashTimer = setTimeout(() => setState({ amountFlash: null }), FLASH_TOTAL_MS + 100);
 }

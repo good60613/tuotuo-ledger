@@ -52,7 +52,8 @@ export function parseTerms(expr: string): Term[] {
       text,
       value: parseFloat(text) || 0,
       op: (['+', '−', '×', '÷'].includes(prev) ? prev : '+') as Term['op'],
-      inProduct: prev === '×' || prev === '÷' || next === '×' || next === '÷',
+      // 3.6.3：後面接 % 的數字也不能掛（它的金額要看前面算到多少）
+      inProduct: prev === '×' || prev === '÷' || next === '×' || next === '÷' || next === '%',
       start: m.index,
       end: m.index + m[0].length,
     });

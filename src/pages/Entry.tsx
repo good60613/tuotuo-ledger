@@ -14,6 +14,7 @@ import { pressKey, evaluate, hasOperator, numberToExpr, type CalcKey } from '../
 import { accountName, categoryOf } from '../selectors';
 import { sortedCategories, suggestedNotes } from '../data/notes';
 import { Calculator } from '../components/Calculator';
+import { AccIntro } from '../components/AccIntro';
 import { AccountPicker } from '../components/AccountPicker';
 import { toastRich } from '../toastInfo';
 import { CategoryForm, TagManager } from '../components/Editors';
@@ -80,6 +81,12 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
   const d = s.data;
   const editing = o.txId ? d.transactions.find((t) => t.id === o.txId) : undefined;
   const locked = editing ? isLocked(editing) : false;
+  // 3.6.3 進來那一刻的帳戶（之後改帳戶不重播）
+  const [intro] = useState(() => {
+    if (editing) return null;
+    const account = o.accountId ? d.accounts.find((a) => a.id === o.accountId) : undefined;
+    return account ? { account, transfer: o.mode === 'transfer' } : null;
+  });
   const isPay = editing ? isBudgetPayment(editing) : false;
   // 2.3：已付款的預算可以直接編輯。編輯它＝改實際付款那一筆，所以畫面上的金額、帳戶、日期、算式都從付款那筆帶出來
   const paidB = editing ? isPaidBudget(editing) : false;
@@ -452,7 +459,7 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
         updateData(() => r.data);
         const rich = toastRich('已轉帳', r.data, r.data.transactions.filter((t) => t.id === r.id));
         if (keep) return keepGoing(rich);
-        flashAmount(rich);
+        flashAmount(rich, [r.id]);
         closeOverlay();
         showHoldToast('已轉帳一筆', () => holdDelete([r.id]), rich);
       } catch (e) {
@@ -483,7 +490,7 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
       updateData(() => r.data);
       const rich = toastRich('已記', r.data, r.data.transactions.filter((t) => r.ids.includes(t.id)));
       if (keep) return keepGoing(rich);
-      flashAmount(rich);
+      flashAmount(rich, r.ids);
       closeOverlay();
       showHoldToast(r.ids.length === 1 ? '已記一筆' : `已記 ${r.ids.length} 筆`, () => holdDelete(r.ids), rich);
     } catch (e) {
@@ -618,7 +625,7 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
 
       {isTransfer ? (
         <div class="transfer-box">
-          <button class={`xfer-acc${editing ? '' : ' acc-hint'}`} onClick={() => setSheet('from')}>
+          <button class="xfer-acc" onClick={() => setSheet('from')}>
             <span class="muted">從</span>
             <b>{accountId ? accountName(d, accountId) : '選擇帳戶'}</b>
           </button>
@@ -707,7 +714,7 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
 
       {!isTransfer && (
         <div class="mark-row" data-no-swipe ref={markRowRef}>
-          <button class={`mark-chip glass chip-acc${editing || locked ? '' : ' acc-hint'}`} onClick={() => !locked && setSheet('account')} disabled={locked}>
+          <button class="mark-chip glass chip-acc" onClick={() => !locked && setSheet('account')} disabled={locked}>
             <Icon name="credit-card" size={16} /> {accountId ? accountName(d, accountId) : '選帳戶'}
           </button>
           {chipMarks.map((m) => (
@@ -748,6 +755,9 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
       )}
 
       {flash && <AmountFlash key={flash.id} flash={flash} />}
+
+      {/* 3.6.3 進來時中央浮出目前帳戶（觸發時機同 3.6.2 的按鈕閃爍：新記一筆才播，編輯舊帳不播） */}
+      {intro && <AccIntro account={intro.account} transfer={intro.transfer} />}
 
       {sheet === 'account' && <AccountPicker layoutToggle title="選擇帳戶" value={accountId} onPick={pickAccount} onClose={() => setSheet(null)} />}
       {sheet === 'from' && <AccountPicker layoutToggle title="從哪個帳戶" value={accountId} onPick={setAccountId} onClose={() => setSheet(null)} />}

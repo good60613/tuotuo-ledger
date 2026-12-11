@@ -48,10 +48,10 @@ export const TRANSITION = {
 
 /** 記帳頁計算機鍵盤（五欄布局）。手機上太擠就調這裡 */
 export const CALC = {
-  /** 每排高度（4 排 × 65 ＝ 原本 5 排 × 52 的總高度，鍵盤整體高度不變） */
-  rowHeightPx: 65,
-  /** 矮螢幕時的每排高度 */
-  shortRowHeightPx: 57.5,
+  /** 每排高度（3.6.3 改回 5 排：5 × 52 ＝ 原本 4 排 × 65，鍵盤整體高度不變） */
+  rowHeightPx: 52,
+  /** 矮螢幕時的每排高度（5 × 46 ＝ 原本 4 × 57.5） */
+  shortRowHeightPx: 46,
   /** 按鍵之間的間距 */
   gapPx: 1,
 } as const;
@@ -318,6 +318,16 @@ export const LONG_OK = { tapMaxMs: 250, holdMs: 500, chargeDelayMs: 100, vibrate
 
 /** 3.6 記完浮現的金額（記帳頁的小提示、首頁金額卡）：漸入、停留、漸出（毫秒） */
 export const AMOUNT_FLASH = { inMs: 300, stayMs: 900, outMs: 300 } as const;
+
+/** 3.6.3 進記帳頁時畫面中央浮出目前帳戶：淡入、停留、淡出（毫秒），總長約 1.5 秒 */
+export const ACC_INTRO = { inMs: 200, stayMs: 900, outMs: 400 } as const;
+
+/**
+ * 3.6.3 記完回到首頁：金額浮出後縮小飛到它的歸屬（帳戶卡、小帳戶球或底部「待辦」），目的地輕彈一下。
+ * inMs＋stayMs＋flyMs＝全程（1 秒內）；landMs＝目的地彈一下；shrink＝飛到時縮成多大。
+ * 減少動畫時不飛：金額照 AMOUNT_FLASH 淡入淡出，目的地標亮 markMs。
+ */
+export const AMOUNT_FLY = { inMs: 250, stayMs: 350, flyMs: 400, shrink: 0.3, landMs: 360, markMs: 900, rowMs: 1400 } as const;
 
 /**
  * 3.6 首頁金額區的兩個平均：右上「大」＝今天 0 點那一刻算好的每日額度（當天固定），
