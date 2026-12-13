@@ -69,7 +69,7 @@ function WalletSub({ kind }: { kind: 'easycard' | 'ewallet' }) {
       onAdd={() => {
         const acc = target ?? accs[0];
         if (!acc) return showToast('請先到設定新增帳戶');
-        openOverlay({ kind: 'entry', mode: 'expense', accountId: acc.id });
+        openOverlay({ kind: 'entry', mode: 'expense', accountId: acc.id, scope: kind });
       }}
     >
       {kind === 'ewallet' && (

@@ -16,6 +16,7 @@ import { sortedCategories, suggestedNotes } from '../data/notes';
 import { Calculator } from '../components/Calculator';
 import { AccIntro } from '../components/AccIntro';
 import { AccountPicker } from '../components/AccountPicker';
+import { scopeAccountIds, scopeFootnote } from '../accountScope';
 import { toastRich } from '../toastInfo';
 import { CategoryForm, TagManager } from '../components/Editors';
 import { useAppState } from '../store';
@@ -99,6 +100,8 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
   const initMode: Mode = editing ? (editing.type === 'owed' ? 'expense' : (editing.type as Mode)) : o.mode;
   const [mode, setMode] = useState<Mode>(initMode);
   const [accountId, setAccountId] = useState<string | null>(src ? src.accountId || null : o.accountId);
+  // 4.0 主／子規則：子畫面進來的，三個選帳戶的地方只列一般＋同類
+  const scoped = { only: scopeAccountIds(d, o.scope), footnote: scopeFootnote(o.scope) };
   const [toAccountId, setToAccountId] = useState<string | null>(editing?.toAccountId ?? o.toAccountId ?? null);
   // 新記帳：預設選分類格左上第一個
   const [catId, setCatId] = useState<string | null>(
@@ -759,9 +762,9 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
       {/* 3.6.3 進來時中央浮出目前帳戶（觸發時機同 3.6.2 的按鈕閃爍：新記一筆才播，編輯舊帳不播） */}
       {intro && <AccIntro account={intro.account} transfer={intro.transfer} totalMs={accIntroMs(d.settings)} />}
 
-      {sheet === 'account' && <AccountPicker layoutToggle title="選擇帳戶" value={accountId} onPick={pickAccount} onClose={() => setSheet(null)} />}
-      {sheet === 'from' && <AccountPicker layoutToggle title="從哪個帳戶" value={accountId} onPick={setAccountId} onClose={() => setSheet(null)} />}
-      {sheet === 'to' && <AccountPicker layoutToggle title="轉到哪個帳戶" value={toAccountId} onPick={setToAccountId} onClose={() => setSheet(null)} />}
+      {sheet === 'account' && <AccountPicker layoutToggle {...scoped} title="選擇帳戶" value={accountId} onPick={pickAccount} onClose={() => setSheet(null)} />}
+      {sheet === 'from' && <AccountPicker layoutToggle {...scoped} title="從哪個帳戶" value={accountId} onPick={setAccountId} onClose={() => setSheet(null)} />}
+      {sheet === 'to' && <AccountPicker layoutToggle {...scoped} title="轉到哪個帳戶" value={toAccountId} onPick={setToAccountId} onClose={() => setSheet(null)} />}
       {sheet === 'newCat' && !isTransfer && (
         <CategoryForm type={mode} onClose={() => setSheet(null)} onSaved={(id) => setCatId(id)} />
       )}

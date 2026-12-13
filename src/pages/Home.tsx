@@ -1,4 +1,5 @@
 import { useLayoutEffect, useEffect, useRef, useState } from 'preact/hooks';
+import { PageLayout } from '../components/PageLayout';
 import { useAppState, setState, openOverlay, showToast, jumpPage, TODO_PAGE, pageIndex, getState, updateData, quotaAnchor } from '../store';
 import { allBalances, spendableTotal, totals, periodKey, dayKey, pendingBudgetByAccount, pendingBudgetTotal, pendingOwedTotal, dailyAllowance, todayQuota } from '../data/calc';
 import { dailyAvgOn } from '../features';
@@ -467,57 +468,62 @@ export function HomePage() {
   );
 
   return (
-    <div class={`home${lifted ? ' lifting' : ''}`}>
-      <header class="home-head">
-        <div class="home-title">拖拖記帳</div>
-        {/* 3.0：還是範例資料時提醒，可以一鍵清空開始記自己的 */}
-        {d.settings.sample && (
-          <button class="sample-chip" onClick={() => void clearSampleAndStart()}>
-            範例資料<span class="sample-chip-x">清空</span>
-          </button>
-        )}
-        <div class="home-date muted">
-          {mdLabel(now)} {weekday(now)}
-        </div>
-      </header>
+    <PageLayout
+      class={`home${lifted ? ' lifting' : ''}`}
+      head={
+        <>
+          <header class="home-head">
+            <div class="home-title">拖拖記帳</div>
+            {/* 3.0：還是範例資料時提醒，可以一鍵清空開始記自己的 */}
+            {d.settings.sample && (
+              <button class="sample-chip" onClick={() => void clearSampleAndStart()}>
+                範例資料<span class="sample-chip-x">清空</span>
+              </button>
+            )}
+            <div class="home-date muted">
+              {mdLabel(now)} {weekday(now)}
+            </div>
+          </header>
 
-      {/* 3.5 雲端備份斷線提示（放在最上方，避開拖球、拖紀錄的區域） */}
-      <CloudBar cloud={s.cloud} />
+          {/* 3.5 雲端備份斷線提示（放在最上方，避開拖球、拖紀錄的區域） */}
+          <CloudBar cloud={s.cloud} />
 
-      {/* 剩餘可用大卡（毛玻璃） */}
-      <div class="home-sum glass" style={sumVars}>
-        <div class="sum-top" ref={sumTopRef}>
-          <div class="sum-main">
-            <div class="sum-label">剩餘可用</div>
-            <div class="sum-big-row">
-              <div class="sum-big">{money(spendable)}</div>
-              {avg !== null && <span class={`sum-mini${avg < 0 ? ' neg' : ''}`}>{money(avg)}{DAILY_QUOTA.miniSuffix}</span>}
+          {/* 剩餘可用大卡（毛玻璃） */}
+          <div class="home-sum glass" style={sumVars}>
+            <div class="sum-top" ref={sumTopRef}>
+              <div class="sum-main">
+                <div class="sum-label">剩餘可用</div>
+                <div class="sum-big-row">
+                  <div class="sum-big">{money(spendable)}</div>
+                  {avg !== null && <span class={`sum-mini${avg < 0 ? ' neg' : ''}`}>{money(avg)}{DAILY_QUOTA.miniSuffix}</span>}
+                </div>
+              </div>
+              {/* 3.6 今日額度（原本平均／日的位置；跟小的平均／日同一個設定開關） */}
+              {quota !== null && (
+                <div class="sum-avg">
+                  <div class="sum-label">{DAILY_QUOTA.title}</div>
+                  <div class={`sum-avg-val${quota < 0 ? ' neg' : ''}`}>{money(quota)}</div>
+                </div>
+              )}
+              {sideItems.length > 0 && <div class="amt-divider" />}
+              <SideNotes items={sideItems} />
+            </div>
+            <div class="sum-rows">
+              {/* 3.6 剛記的那一筆：浮在上下兩列的分隔線上 */}
+              {s.amountFlash?.page === '首頁' && s.overlays.length === 0 && <AmountFlash key={s.amountFlash.id} flash={s.amountFlash} />}
+              <div class="sum-col">
+                <span class="sum-label">本月</span>
+                {pair(m)}
+              </div>
+              <div class="sum-col">
+                <span class="sum-label">今日</span>
+                {pair(t)}
+              </div>
             </div>
           </div>
-          {/* 3.6 今日額度（原本平均／日的位置；跟小的平均／日同一個設定開關） */}
-          {quota !== null && (
-            <div class="sum-avg">
-              <div class="sum-label">{DAILY_QUOTA.title}</div>
-              <div class={`sum-avg-val${quota < 0 ? ' neg' : ''}`}>{money(quota)}</div>
-            </div>
-          )}
-          {sideItems.length > 0 && <div class="amt-divider" />}
-          <SideNotes items={sideItems} />
-        </div>
-        <div class="sum-rows">
-          {/* 3.6 剛記的那一筆：浮在上下兩列的分隔線上 */}
-          {s.amountFlash?.page === '首頁' && s.overlays.length === 0 && <AmountFlash key={s.amountFlash.id} flash={s.amountFlash} />}
-          <div class="sum-col">
-            <span class="sum-label">本月</span>
-            {pair(m)}
-          </div>
-          <div class="sum-col">
-            <span class="sum-label">今日</span>
-            {pair(t)}
-          </div>
-        </div>
-      </div>
-
+        </>
+      }
+    >
       {/* 3.6.4 帳戶區（卡片＋小帳戶球）：在最近紀錄裡滑動時收起，讓紀錄框往上長 */}
       <div ref={acctsRef} class={`home-accts${foldPhase === 'up' ? ' folded' : ''}`} style={{ '--fold-ms': `${HOME.recentFoldMs}ms` }}>
       <div class="home-accts-in">
@@ -620,6 +626,6 @@ export function HomePage() {
           )}
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }

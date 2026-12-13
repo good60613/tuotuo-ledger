@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { TypeFilter } from './detailFilter';
 import type { AppData } from './data/types';
+import type { AccountScope } from './accountScope';
 import { detailHome } from './features';
 import { saveData, requestPersistence, deviceStorage } from './data/storage';
 import { sampleData } from './data/seed';
@@ -45,6 +46,8 @@ export type Overlay =
       toAccountId?: string | null;
       /** 編輯既有紀錄 */
       txId?: string;
+      /** 4.0 從哪類子畫面進來（帳戶選單只列一般＋同類，見 accountScope.ts）；不給＝主 */
+      scope?: AccountScope;
     }
   /** 小帳戶子畫面（悠遊卡、電子錢包、投資、儲蓄） */
   | { kind: 'sub'; ball: 'easycard' | 'ewallet' | 'invest' | 'saving' }

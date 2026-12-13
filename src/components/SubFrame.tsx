@@ -8,6 +8,7 @@ import { PeriodBar } from './PeriodBar';
 import { TxList } from './TxList';
 import { openTx } from '../actions';
 import { SUB_FAB } from '../config';
+import { Fab } from './PageLayout';
 
 interface Props {
   title: string;
@@ -48,7 +49,7 @@ export function SubFrame({ title, total, subLine, topRight, accountIds, children
         <PeriodBar hideAccount period={cur} onPeriod={setPeriod} />
         <TxList data={d} txs={txs} onTap={openTx} empty="這一期沒有紀錄" />
       </div>
-      <button class="fab" onClick={onAdd} aria-label="記一筆"><Icon name="plus" size={28} /></button>
+      <Fab onClick={onAdd} />
     </div>
   );
 }
