@@ -1,5 +1,5 @@
 import { useLayoutEffect, useEffect, useRef, useState } from 'preact/hooks';
-import { useAppState, setState, openOverlay, showToast, jumpPage, TODO_PAGE, pageIndex, getState, updateData } from '../store';
+import { useAppState, setState, openOverlay, showToast, jumpPage, TODO_PAGE, pageIndex, getState, updateData, quotaAnchor } from '../store';
 import { allBalances, spendableTotal, totals, periodKey, dayKey, pendingBudgetByAccount, pendingBudgetTotal, pendingOwedTotal, dailyAllowance, todayQuota } from '../data/calc';
 import { dailyAvgOn } from '../features';
 import { overdueCount } from '../data/budget';
@@ -445,9 +445,9 @@ export function HomePage() {
   });
 
   const spendable = spendableTotal(d);
-  // 3.6 小＝即時的平均／日（算法不變）；大＝今日額度（今天 0 點算好的，當天固定）
+  // 小＝即時的平均／日；大＝今日額度（4.0：當天第一次開 App 定起點，之後支出扣、收入加）
   const avg = dailyAvgOn(d.settings) ? dailyAllowance(spendable, now, d.settings.settleDay) : null;
-  const quota = avg === null ? null : todayQuota(d, now);
+  const quota = avg === null ? null : todayQuota(d, quotaAnchor(), now);
   const sumVars = {
     '--sum-avg': `${HOME.sum.avgPx}px`,
     '--amt-budget': `${HOME.amount.budgetPx}px`,

@@ -395,7 +395,7 @@ export function periodRange(key: string, settleDay: number): { start: Date; end:
 }
 
 /**
- * 離下一個結算日還有幾天（2.6，首頁「平均／日」用）：不含今天。
+ * 離下一個結算日還有幾天（2.6，首頁「平均／日」用）：含今天，不含結算日（結算日當天已是新的一期）。
  * 例：結算日 5 號，11/21 → 12/5 ＝ 14 天；12/4 ＝ 1 天；12/5 當天已是新的一期 → 算到 1/5。最少 1。
  */
 export function daysToSettle(now: Date, settleDay: number): number {
@@ -410,31 +410,38 @@ export function dailyAllowance(spendable: number, now: Date, settleDay: number):
 }
 
 /**
- * 3.6 回推「今天 0 點那一刻」的資料（不另外存快照）：
- * - 今天 0 點之後才建立的紀錄、定期扣款項目拿掉；
- * - 今天才付掉的預算、今天才還掉的先欠，回到未付／未還；
- * - App 自己記的定期扣款（扣款日是前一天以前，打開時才補記）保留：它跟預留相抵，不算今天的變動。
- * 限制：今天「刪掉或改掉」以前的紀錄沒辦法回推，今日額度會跟著變。
+ * 4.0 今日額度的「起點」：當天第一次開 App 時定下，存在這台裝置（store.ts 管存取）。
+ * start＝那一刻的平均／日（剩餘可用 ÷ 剩餘天數，含今天）；net0＝那一刻今天已經有的「收入－支出」，
+ * 之後只看比那一刻多出來的收支，避免開 App 前就記好的（別台裝置、自動記帳）被扣兩次。
  */
-export function morningData(data: AppData, now: Date = new Date()): AppData {
-  const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const addedToday = (createdAt: string) => Date.parse(createdAt) > cutoff;
-  const gone = new Set(data.transactions.filter((t) => !t.recurringId && addedToday(t.createdAt)).map((t) => t.id));
-  const transactions = data.transactions
-    .filter((t) => !gone.has(t.id))
-    .map((t): Transaction => {
-      if (t.budget && t.budgetPaidTxId && gone.has(t.budgetPaidTxId)) return { ...t, budgetStatus: 'pending', budgetPaidTxId: undefined };
-      if (t.type === 'owed' && t.owedPaidTxId && gone.has(t.owedPaidTxId)) return { ...t, owedStatus: 'pending', owedPaidTxId: undefined };
-      return t;
-    });
-  const recurring = data.recurring.filter((r) => !addedToday(r.createdAt));
-  return { ...data, transactions, recurring };
+export interface QuotaAnchor {
+  day: string;
+  start: number;
+  net0: number;
 }
 
-/** 3.6 今日額度：今天 0 點的剩餘可用，套「平均／日」同一套規則 */
-export function todayQuota(data: AppData, now: Date = new Date()): number {
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return dailyAllowance(spendableTotal(morningData(data, now), start), start, data.settings.settleDay);
+/** 今天的收入－支出（跟首頁「今日」那列同一套算法） */
+export function todayNet(data: Pick<AppData, 'accounts' | 'transactions' | 'settings'>, now: Date = new Date()): number {
+  const t = totals(data, { day: dayKey(now) });
+  return t.income - t.expense;
+}
+
+export function makeQuotaAnchor(data: AppData, now: Date = new Date()): QuotaAnchor {
+  return {
+    day: dayKey(now),
+    start: dailyAllowance(spendableTotal(data, now), now, data.settings.settleDay),
+    net0: todayNet(data, now),
+  };
+}
+
+/**
+ * 4.0 今日額度＝起點 － 今天之後的支出 ＋ 今天之後的收入（可以變負數）。
+ * 例：起點 500，花 600 → −100。隔天換新起點，重新對齊左邊的平均／日。
+ * 起點不是今天的（或沒有）就當作現在才第一次開。
+ */
+export function todayQuota(data: AppData, anchor: QuotaAnchor | null, now: Date = new Date()): number {
+  const a = anchor && anchor.day === dayKey(now) ? anchor : makeQuotaAnchor(data, now);
+  return a.start + todayNet(data, now) - a.net0;
 }
 
 /** 某一期的每一天（dayKey 陣列），日曆、曲線用 */

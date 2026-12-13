@@ -83,11 +83,11 @@ export function FigDaily() {
     const cy = 40 + Math.floor(i / 7) * 22;
     const today = i === 6;
     const settle = i === 20;
-    const between = i > 6 && i < 20;
+    const between = i >= 6 && i < 20; // 4.0：含今天
     cells.push(
       <g key={i}>
         <rect x={cx} y={cy} width="19" height="19" rx="5" fill={today ? 'var(--accent)' : settle ? 'var(--budget)' : 'var(--card)'} stroke="var(--line)" />
-        {between && <circle cx={cx + 9.5} cy={cy + 9.5} r="2" fill="var(--muted)" />}
+        {between && <circle cx={cx + 9.5} cy={cy + 9.5} r="2" fill={today ? 'var(--on-color, #fff)' : 'var(--muted)'} />}
       </g>,
     );
   }
@@ -96,7 +96,7 @@ export function FigDaily() {
       <rect x="0" y="0" width="240" height="150" rx="12" fill="var(--bg)" stroke="var(--line)" />
       <text x="12" y="24" font-size="12" fill="var(--muted)">日曆（藍＝今天，橘＝結算日）</text>
       {cells}
-      <text x="12" y="132" font-size="12" fill="var(--muted)">中間的點＝要撐過的天數（不含今天）</text>
+      <text x="12" y="132" font-size="12" fill="var(--muted)">有點的＝要撐過的天數（含今天）</text>
       <text x="180" y="62" text-anchor="middle" font-size="11" fill="var(--muted)">例：</text>
       <text x="180" y="84" text-anchor="middle" font-size="13" fill="var(--text)">$9,000</text>
       <text x="180" y="102" text-anchor="middle" font-size="13" fill="var(--muted)">÷ 14 天</text>
