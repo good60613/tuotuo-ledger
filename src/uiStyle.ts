@@ -1,4 +1,4 @@
-// 3.3 UI 風格：預設（玻璃）／簡約扁平／手帳紙本／像素風。
+// 4.2.1 UI 風格只剩「預設」（簡約扁平、手帳紙本、像素風已拿掉，留在 git 標籤 v4.2.0-四主題，之後要找回來從那裡拿）。
 // 風格與亮暗色（settings.theme）獨立，可任意組合。
 // - 色票微調在 src/theme.ts 的 STYLE_PALETTE（切風格時 setPaletteStyle 即時重畫）
 // - 形狀（圓角、邊框、陰影、按下回饋）在 src/styles/ui-*.css，全部以 html[data-style="…"] 開頭；glass 沒有任何覆蓋
@@ -10,10 +10,7 @@ import type { ThemeMode } from './theme';
 export type { UiStyleId };
 
 export const UI_STYLES: { id: UiStyleId; label: string; desc: string }[] = [
-  { id: 'glass', label: '預設', desc: '玻璃質感，通透圓潤' },
-  { id: 'flat', label: '簡約扁平', desc: '最省電，沒有模糊' },
-  { id: 'paper', label: '手帳紙本', desc: '米色紙感，像貼便條' },
-  { id: 'pixel', label: '像素風', desc: '粗框硬影，遊戲機感' },
+  { id: 'glass', label: '預設', desc: '淡藍底、白色圓角卡' },
 ];
 
 export const DEFAULT_UI_STYLE: UiStyleId = 'glass';

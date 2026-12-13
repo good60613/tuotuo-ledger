@@ -3,7 +3,7 @@
 // - 播放器用 lottie-web 的輕量版（MIT 授權），跟動畫檔一樣「動態載入」：拆成獨立的小檔，
 //   App 開啟後閒下來才預先載入，第一次點之前不會拖慢啟動。
 // - 平常顯示的是一般的靜態圖示；點下去才疊一層 Lottie 播一次，播完拿掉、換回靜態圖示（最後一格跟靜態圖示一樣）。
-// - 系統「減少動態效果」或簡約扁平主題：不用 Lottie，改成 CSS 輕輕縮放彈一下。
+// - 系統「減少動態效果」：不用 Lottie，改成 CSS 輕輕縮放彈一下。
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './Icon';
 import { prefersReducedMotion } from '../motion';
@@ -42,16 +42,15 @@ export function prefetchLottie() {
   }, LOTTIE.prefetchDelayMs);
 }
 
-/** 這個主題／系統設定能不能用 Lottie（不能＝改用 CSS 彈一下） */
+/** 能不能用 Lottie：4.2.1 只剩預設主題，系統開「減少動態效果」時改用 CSS 輕彈一下 */
 function lottieAllowed(): boolean {
-  if (prefersReducedMotion()) return false;
-  return typeof document === 'undefined' || document.documentElement.dataset.style !== 'flat';
+  return !prefersReducedMotion();
 }
 
-/** CSS 簡單版：輕輕縮放彈一下（減少動態效果時連這個也不做） */
+/** CSS 簡單版：輕輕縮一下再回來（減少動態效果的退路，不旋轉、不位移） */
 function cssPop(el: HTMLElement | null) {
-  if (!el || prefersReducedMotion() || typeof el.animate !== 'function') return;
-  el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.88)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: LOTTIE.popMs, easing: 'ease-out' });
+  if (!el || typeof el.animate !== 'function') return;
+  el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }], { duration: LOTTIE.popMs, easing: 'ease-out' });
 }
 
 /**

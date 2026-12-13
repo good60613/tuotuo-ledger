@@ -8,9 +8,6 @@ import { installCloudSync } from './cloud/sync';
 import { registerWebApp } from './webApp';
 import './styles.css';
 // 3.3 UI 風格樣式（全部 html[data-style="…"] 開頭；毛玻璃＝現行外觀，沒有覆蓋檔）
-import './styles/ui-flat.css';
-import './styles/ui-paper.css';
-import './styles/ui-pixel.css';
 import { BOTTOM_BAR, TIMELINE, GLASS, HOME, DRAG_FX, TOAST_IN_MS, TOAST_EXIT_MS } from './config';
 import { applyCachedTheme } from './theme';
 import { applyCachedUiStyle, applyDevPreview } from './uiStyle';
@@ -21,7 +18,7 @@ import { installTapFx, installEdgeFade } from './motion';
 applyCachedTheme();
 // 3.3 風格也先套上次存的（避免先閃一下毛玻璃）；同時依風格決定要不要開即時模糊（預設風格只開 4 處，見 styles.css）
 applyCachedUiStyle();
-// 開發預覽：網址帶 ?style=pixel&theme=dark 直接套用（只套用、不存進設定；正式版不啟用）
+// 開發預覽：網址帶 ?theme=dark 直接套用（只套用、不存進設定；正式版不啟用）
 if (import.meta.env.DEV) applyDevPreview(location.search);
 // 底部操作列、導覽列尺寸從設定檔套到畫面（CSS 變數）
 document.documentElement.style.setProperty('--nav-h', BOTTOM_BAR.navHeightPx + 'px');

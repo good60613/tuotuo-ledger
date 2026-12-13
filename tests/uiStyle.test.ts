@@ -73,9 +73,8 @@ afterEach(() => {
 });
 
 describe('UI_STYLES', () => {
-  it('有 4 種風格，id 不重複，說明不超過 12 字', () => {
-    expect(IDS).toEqual(['glass', 'flat', 'paper', 'pixel']);
-    expect(new Set(IDS).size).toBe(4);
+  it('4.2.1 只剩預設一種風格，說明不超過 12 字', () => {
+    expect(IDS).toEqual(['glass']);
     for (const s of UI_STYLES) {
       expect(s.label.length).toBeGreaterThan(0);
       expect(s.desc.length).toBeLessThanOrEqual(12);
@@ -93,11 +92,18 @@ describe('applyUiStyle', () => {
     }
   });
 
-  it('只有預設（glass）打開 4 處即時模糊（glass-blur），其他風格全關', () => {
-    for (const id of ['glass', 'flat', 'paper', 'pixel'] as UiStyleId[]) {
-      applyUiStyle(id);
-      expect(dom.classes.has('glass-blur')).toBe(id === 'glass');
-      expect(liveBlurFor(id)).toBe(id === 'glass');
+  it('預設打開 4 處即時模糊（glass-blur）', () => {
+    applyUiStyle('glass');
+    expect(dom.classes.has('glass-blur')).toBe(true);
+    expect(liveBlurFor('glass')).toBe(true);
+  });
+
+  it('4.2.1 舊設定存的 flat／paper／pixel（已拿掉）自動當成預設', () => {
+    for (const old of ['flat', 'paper', 'pixel']) {
+      expect(normalizeUiStyle(old)).toBe('glass');
+      expect(styleOf({ uiStyle: old })).toBe('glass');
+      expect(applyUiStyle(old)).toBe('glass');
+      expect(dom.root.dataset.style).toBe('glass');
     }
   });
 
@@ -110,7 +116,6 @@ describe('applyUiStyle', () => {
 
   it('非法值一律退回 glass', () => {
     for (const bad of ['neon', '', 'GLASS', undefined, null, 123, {}, []]) {
-      applyUiStyle('pixel');
       expect(applyUiStyle(bad)).toBe('glass');
       expect(dom.root.dataset.style).toBe('glass');
       expect(normalizeUiStyle(bad)).toBe('glass');
@@ -121,24 +126,20 @@ describe('applyUiStyle', () => {
     expect(styleOf(undefined)).toBe('glass');
     expect(styleOf({})).toBe('glass');
     expect(styleOf({ uiStyle: 'zzz' })).toBe('glass');
-    expect(styleOf({ uiStyle: 'paper' })).toBe('paper');
   });
 
-  it('切風格會即時重畫顏色（不用重開）', () => {
-    applyUiStyle('pixel');
-    expect(dom.props.get('--accent')).toBe(STYLE_PALETTE.pixel.light.accent);
+  it('套用風格會畫上基底色票（亮／暗）', () => {
     applyUiStyle('glass');
     expect(dom.props.get('--accent')).toBe(THEMES.light.accent);
     applyTheme('dark');
-    applyUiStyle('paper');
-    expect(dom.props.get('--accent')).toBe(STYLE_PALETTE.paper.dark.accent);
-    expect(dom.props.get('--bg')).toBe(STYLE_PALETTE.paper.dark.bg);
+    applyUiStyle('glass');
+    expect(dom.props.get('--bg')).toBe(THEMES.dark.bg);
   });
 
   it('localStorage 讀寫失敗不丟錯', () => {
     installStorage({}, true);
-    expect(() => applyUiStyle('flat')).not.toThrow();
-    expect(dom.root.dataset.style).toBe('flat');
+    expect(() => applyUiStyle('glass')).not.toThrow();
+    expect(dom.root.dataset.style).toBe('glass');
     expect(() => applyCachedUiStyle()).not.toThrow();
     expect(applyCachedUiStyle()).toBe('glass');
   });
@@ -146,7 +147,7 @@ describe('applyUiStyle', () => {
   it('沒有 document／localStorage 的環境也不丟錯', () => {
     delete (globalThis as unknown as Record<string, unknown>).document;
     delete (globalThis as unknown as Record<string, unknown>).localStorage;
-    expect(() => applyUiStyle('pixel')).not.toThrow();
+    expect(() => applyUiStyle('glass')).not.toThrow();
     expect(() => applyCachedUiStyle()).not.toThrow();
   });
 });
@@ -157,9 +158,8 @@ describe('applyCachedUiStyle', () => {
     expect(applyCachedUiStyle()).toBe('glass');
     expect(dom.root.dataset.style).toBe('glass');
     expect(dom.classes.has('glass-blur')).toBe(true);
-    installStorage({ 'tt-ui-style': 'pixel' });
-    expect(applyCachedUiStyle()).toBe('pixel');
-    expect(dom.classes.has('glass-blur')).toBe(false);
+    installStorage({ 'tt-ui-style': 'pixel' }); // 4.2.1 已拿掉的主題
+    expect(applyCachedUiStyle()).toBe('glass');
     installStorage({ 'tt-ui-style': 'bogus' });
     expect(applyCachedUiStyle()).toBe('glass');
     installStorage();
@@ -232,8 +232,8 @@ describe('STYLE_PALETTE', () => {
 describe('備份與設定', () => {
   it('uiStyle 欄位匯出再匯入不報錯、值保留；舊備份沒有這欄＝glass', () => {
     const d = emptyData();
-    d.settings.uiStyle = 'pixel';
-    expect(parseBackup(exportJson(d)).settings.uiStyle).toBe('pixel');
+    d.settings.uiStyle = 'glass';
+    expect(parseBackup(exportJson(d)).settings.uiStyle).toBe('glass');
     const old = emptyData();
     delete old.settings.uiStyle;
     const back = parseBackup(exportJson(old));
@@ -251,8 +251,9 @@ describe('備份與設定', () => {
 
 describe('dev 預覽網址', () => {
   it('只認得合法的 style／theme', () => {
-    expect(parseDevPreview('?style=pixel&theme=dark')).toEqual({ style: 'pixel', theme: 'dark' });
+    expect(parseDevPreview('?style=glass&theme=dark')).toEqual({ style: 'glass', theme: 'dark' });
     expect(parseDevPreview('?style=liquid')).toEqual({});
+    expect(parseDevPreview('?style=pixel')).toEqual({});
     expect(parseDevPreview('?theme=light')).toEqual({ theme: 'light' });
     expect(parseDevPreview('?style=nope&theme=purple')).toEqual({});
     expect(parseDevPreview('')).toEqual({});
@@ -260,12 +261,12 @@ describe('dev 預覽網址', () => {
 
   it('只套用、不寫進 localStorage 快取', () => {
     const store = installStorage();
-    applyDevPreview('?style=paper&theme=dark');
-    expect(dom.root.dataset.style).toBe('paper');
+    applyDevPreview('?style=glass&theme=dark');
+    expect(dom.root.dataset.style).toBe('glass');
     expect(dom.root.dataset.theme).toBe('dark');
-    expect(dom.props.get('--bg')).toBe(STYLE_PALETTE.paper.dark.bg);
+    expect(dom.props.get('--bg')).toBe(THEMES.dark.bg);
     expect(store.size).toBe(0);
-    expect(devPreviewLock()).toEqual({ style: 'paper', theme: 'dark' });
+    expect(devPreviewLock()).toEqual({ style: 'glass', theme: 'dark' });
     applyDevPreview(''); // 清掉鎖，不影響其他測試
     expect(devPreviewLock()).toEqual({});
   });

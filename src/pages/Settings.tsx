@@ -154,9 +154,8 @@ import { ACCOUNT_ICONS, ICON_LABELS } from '../icons';
 import { accountIconOf, accountIconStyleOf } from '../categoryStyle';
 import { carrierError, isValidCarrier, normalizeCarrier } from '../data/carrier';
 import { Barcode } from '../components/Barcode';
-import { applyTheme, themeOf, resolveTheme, THEME_LABEL, type ThemeMode } from '../theme';
-import { applyUiStyle, styleOf } from '../uiStyle';
-import { StylePicker } from '../components/StylePicker';
+import { applyTheme, themeOf, THEME_LABEL, type ThemeMode } from '../theme';
+import { styleOf } from '../uiStyle';
 import { WhatsNew } from '../whatsNew';
 
 /** 可以有多個帳戶的小帳戶類型（其他類型固定一個） */
@@ -510,14 +509,10 @@ export function SettingsPage() {
                 ))}
               </div>
             </div>
-            <StylePicker
-              current={styleOf(d.settings)}
-              theme={resolveTheme(themeOf(d.settings))}
-              onPick={(id) => {
-                applyUiStyle(id); // 立即套用
-                setSetting({ uiStyle: id });
-              }}
-            />
+            {/* 4.2.1 只剩一套主題：不放選擇器，改成一行說明（之後主題回來再換回 StylePicker，見 git 標籤 v4.2.0-四主題） */}
+            <Row label="主題" note="更多主題之後推出">
+              <span class="muted">預設</span>
+            </Row>
             {styleOf(d.settings) === 'glass' && (
               <Row label="毛玻璃" note="只用在導覽列、記一筆鈕等 4 處；關閉讓手機更順">
                 <OnOff on={glassOn(d.settings)} onChange={(on) => setSetting({ glass: on })} />

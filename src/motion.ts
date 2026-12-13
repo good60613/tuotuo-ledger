@@ -37,14 +37,15 @@ const FLOW = 'cubic-bezier(.3, 1.2, .5, 1)'; // 流動感：帶一點點過衝�
 
 /** 基礎數值（毛玻璃＝現行感覺再順一點）。換頁時間沿用 config 的 PAGER.animMs */
 export const MOTION = {
+  // 4.2.1 PK 實測：動畫太長會拖。全部縮到約 150–220ms（參考 PK公交通：幾乎立即、輕輕淡入）
   page: { ms: PAGER.animMs, ease: SMOOTH },
-  push: { ms: 230, ease: SMOOTH },
-  pop: { ms: 190, ease: OUT },
-  sheetIn: { ms: 260, ease: SMOOTH },
-  sheetOut: { ms: 200, ease: OUT },
-  dialogIn: { ms: 200, ease: SMOOTH },
-  dialogOut: { ms: 150, ease: OUT },
-  backdrop: { ms: 200 },
+  push: { ms: 200, ease: SMOOTH },
+  pop: { ms: 150, ease: OUT },
+  sheetIn: { ms: 220, ease: SMOOTH },
+  sheetOut: { ms: 160, ease: OUT },
+  dialogIn: { ms: 180, ease: SMOOTH },
+  dialogOut: { ms: 130, ease: OUT },
+  backdrop: { ms: 150 },
   press: { ms: 90, ease: 'ease-out' },
   shiftPx: 28,
   dialogScale: 0.94,
@@ -73,22 +74,17 @@ function build(k: number, o: Partial<{
     shiftPx: o.shiftPx ?? MOTION.shiftPx,
     dialogScale: o.dialogScale ?? MOTION.dialogScale,
     flowEase: o.flowEase ?? FLOW,
-    pageScale: o.pageScale ?? 0.97, pageFade: o.pageFade ?? 0.6,
-    entryScale: o.entryScale ?? 0.85, entryRadiusPx: o.entryRadiusPx ?? 28, entryDy: o.entryDy ?? 0,
+    // 4.2.1：切頁不縮放、不半透明（之前整頁發白像起霧）；記一筆只往上浮一點＋淡入，不縮放、不裁圓角
+    pageScale: 1, pageFade: 1,
+    entryScale: 1, entryRadiusPx: 0, entryDy: o.entryDy ?? 12,
   };
 }
 
-/** 四種風格各自的動畫個性 */
+/** 風格的動畫數值（4.2.1 只剩預設） */
 export const STYLE_MOTION: Record<UiStyleId, MotionSet> = {
   // 毛玻璃：柔順 ease-out
   // 4.2：預設主題記一筆展開不用 clip-path 圓角（全螢幕裁切在中低階手機容易掉格），只用縮放＋淡入
   glass: build(1, { entryRadiusPx: 0 }),
-  // 簡約扁平：短而俐落（約 0.75×），純淡入＋小位移
-  flat: build(0.75, { inEase: 'cubic-bezier(.3, .7, .3, 1)', shiftPx: 12, dialogScale: 0.98, flowEase: 'cubic-bezier(.3, .7, .3, 1)', pageScale: 0.985, pageFade: 0.75, entryScale: 0.94, entryRadiusPx: 0 }),
-  // 手帳紙本：舒緩（1.1×），ease-in-out，輕微上浮
-  paper: build(1.1, { inEase: 'cubic-bezier(.45, 0, .25, 1)', outEase: 'cubic-bezier(.45, 0, .55, 1)', shiftPx: 18, dialogScale: 0.96, flowEase: 'cubic-bezier(.45, 0, .25, 1)', pageScale: 0.975, entryScale: 0.9, entryRadiusPx: 20 }),
-  // 像素復古：階梯、純位移、無彈性。3.3 實測：換頁用階梯會像掉格（卡卡的），所以換頁維持平滑，只有選單／對話框／子畫面用階梯
-  pixel: build(1, { inEase: 'steps(8, end)', outEase: 'steps(6, end)', pageEase: SMOOTH, pressEase: 'steps(2, end)', shiftPx: 24, dialogScale: 1, flowEase: SMOOTH, pageScale: 0.98, entryScale: 1, entryRadiusPx: 0, entryDy: 24 }),
 };
 
 /** 系統是否開了「減少動態效果」 */
@@ -234,11 +230,11 @@ export function applyEntryOrigin(el: HTMLElement | null) {
 }
 
 // ---------------- 圖示點到時動一下（只播一次） ----------------
-/** 圖示小動作的手感（毫秒、位移、角度）。簡約扁平一律只做縮放彈一下 */
+/** 圖示小動作的手感（毫秒、位移、角度）。系統開「減少動態效果」時只做縮放輕彈一下 */
 export const ICON_POP = {
   ms: 380,
-  /** 簡約扁平：scale 1→.9→1.05→1 */
-  flatMs: 260,
+  /** 減少動態效果：scale 1→.94→1 輕彈 */
+  simpleMs: 160,
   /** 錢包／卡片：左右搖的角度（度） */
   wiggleDeg: 12,
   /** 撲滿：上下彈的高度（px） */
@@ -258,10 +254,10 @@ const POP_BY_ICON: Record<string, PopKind> = {
 };
 
 /** 圖示動畫的 keyframes（只動 transform）。純函式，方便測試 */
-export function popFrames(kind: PopKind | 'flat'): Keyframe[] {
+export function popFrames(kind: PopKind | 'simple'): Keyframe[] {
   const P = ICON_POP;
   switch (kind) {
-    case 'flat': return [{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: 0.3 }, { transform: 'scale(1.05)', offset: 0.7 }, { transform: 'scale(1)' }];
+    case 'simple': return [{ transform: 'scale(1)' }, { transform: 'scale(.94)', offset: 0.4 }, { transform: 'scale(1)' }];
     case 'wiggle': return [{ transform: 'rotate(0)' }, { transform: `rotate(${-P.wiggleDeg}deg)`, offset: 0.2 }, { transform: `rotate(${P.wiggleDeg}deg)`, offset: 0.5 }, { transform: `rotate(${-P.wiggleDeg / 2}deg)`, offset: 0.75 }, { transform: 'rotate(0)' }];
     case 'hop': return [{ transform: 'translateY(0) scale(1,1)' }, { transform: `translateY(${-P.hopPx}px) scale(.94,1.08)`, offset: 0.35 }, { transform: 'translateY(0) scale(1.1,.88)', offset: 0.65 }, { transform: 'translateY(0) scale(1,1)' }];
     case 'dash': return [{ transform: 'translate(0,0)' }, { transform: `translate(${P.dashPx}px,${-P.dashPx}px) scale(1.12)`, offset: 0.4 }, { transform: 'translate(0,0) scale(1)' }];
@@ -278,13 +274,12 @@ const POP_TARGETS: { box: string; icon: string }[] = [
   { box: '.bar-row', icon: '.bar-icon' },
 ];
 
-function playPop(el: Element, style: string) {
+function playPop(el: Element, simple: boolean) {
   const a = (el as HTMLElement).getAnimations?.();
   a?.forEach((x) => { if ((x as Animation & { __pop?: boolean }).__pop) x.cancel(); });
-  const flat = style === 'flat';
   const name = el.getAttribute('data-ic') ?? '';
-  const kind: PopKind | 'flat' = flat ? 'flat' : POP_BY_ICON[name] ?? 'bounce';
-  const anim = el.animate(popFrames(kind), { duration: flat ? ICON_POP.flatMs : ICON_POP.ms, easing: 'ease-out' });
+  const kind: PopKind | 'simple' = simple ? 'simple' : POP_BY_ICON[name] ?? 'bounce';
+  const anim = el.animate(popFrames(kind), { duration: simple ? ICON_POP.simpleMs : ICON_POP.ms, easing: 'ease-out' });
   (anim as Animation & { __pop?: boolean }).__pop = true;
 }
 
@@ -299,19 +294,18 @@ export function installTapFx(): () => void {
     try {
       const t = e.target as Element | null;
       if (!t || !t.closest) return;
-      if (prefersReducedMotion()) return;
+      const reduced = prefersReducedMotion();
       const btn = t.closest('button, [role="button"], .card, .ball, a');
       if (btn) {
         const r = btn.getBoundingClientRect();
         lastTap = { x: r.left + r.width / 2, y: r.top + r.height / 2, t: Date.now() };
       }
-      const style = document.documentElement.dataset.style ?? 'glass';
       for (const p of POP_TARGETS) {
         const box = t.closest(p.box);
         if (!box) continue;
         const icon = box.querySelector(p.icon);
         if (!icon || typeof (icon as HTMLElement).animate !== 'function') return;
-        playPop(icon, style); // 分類動整個圖示底（沒有 data-ic ＝預設彈跳）；帳戶／球動 svg（依 data-ic 分種類）
+        playPop(icon, reduced); // 減少動態效果＝只輕彈一下 // 分類動整個圖示底（沒有 data-ic ＝預設彈跳）；帳戶／球動 svg（依 data-ic 分種類）
         return;
       }
     } catch { /* 動畫失敗不影響操作 */ }

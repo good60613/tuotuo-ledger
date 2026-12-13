@@ -203,7 +203,8 @@ export interface Settings {
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 /** UI 風格 id（見 src/uiStyle.ts） */
-export type UiStyleId = 'glass' | 'flat' | 'paper' | 'pixel';
+/** 4.2.1 只剩預設主題（其他三套保留在 git 標籤 v4.2.0-四主題）。舊資料存別的值 → normalizeUiStyle 退回 glass */
+export type UiStyleId = 'glass';
 
 /** 3.6.2「定期」的種類：charge＝定期扣款（扣款日前一天建預算，每期各一筆）、budget＝定期預算（設定日當天建，同一條最多一筆未付） */
 export type RecurringKind = 'charge' | 'budget';

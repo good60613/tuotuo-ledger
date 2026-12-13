@@ -38,12 +38,13 @@ export const PAGER = {
   /** 水平移動要比垂直移動大幾倍才算左右滑（避免上下捲動時誤換頁） */
   horizontalBias: 1.2,
   /** 換頁動畫時間 */
-  animMs: 260,
+  animMs: 200,
 } as const;
 
 /** 跳頁的淡入淡出（統計頁點分類或日期 → 明細頁） */
 export const TRANSITION = {
-  fadeMs: 260,
+  /** 4.2.1 點導覽切頁：直接換頁＋輕淡入（參考 PK公交通，幾乎立即） */
+  fadeMs: 180,
 } as const;
 
 /** 記帳頁計算機鍵盤（五欄布局）。手機上太擠就調這裡 */
@@ -285,15 +286,15 @@ export const GLASS = {
   navSaturatePct: 160,
   /**
    * 4.2 起：即時背景模糊（backdrop-filter）只在「預設風格」的 4 處開（底部導覽列、記一筆浮動鈕、吸頂資訊列、圖表提示泡泡），
-   * 其他卡片一律不模糊（大圓角＋柔和陰影＋高不透明底）；簡約扁平、手帳、像素全關。設定的「毛玻璃」關掉時 4 處也關。
+   * 其他卡片一律不模糊（大圓角＋柔和陰影＋高不透明底）。設定的「毛玻璃」關掉時 4 處也關。
    */
   /** 4 處模糊元素的底色不透明度（%）：越高越不吃背景、也越不怕文字透出來 */
   barOpacityPct: 72,
   /** 卡片（不模糊）的底色不透明度（%）、圓角（px） */
-  cardOpacityPct: 90,
+  cardOpacityPct: 100, // 4.2.1 白卡（參考 PK公交通）
   cardRadiusPx: 22,
   /** 卡片柔和陰影：垂直位移、模糊範圍（px）、透明度（%） */
-  cardShadowY: 10, cardShadowBlur: 32, cardShadowPct: 10,
+  cardShadowY: 1, cardShadowBlur: 3, cardShadowPct: 6, // 4.2.1 幾乎不用陰影，只留一層極淡的邊
   /** 捲動區上下緣內容淡出的高度（px，約 12–20） */
   edgeFadePx: 16,
   /** 背景光暈（radial-gradient）濃度，0～100 */
@@ -486,8 +487,8 @@ export const CLOUD = {
 export const LOTTIE = {
   /** App 開好後等多久才在閒置時預先載入播放器與動畫檔（毫秒）；不影響啟動 */
   prefetchDelayMs: 3000,
-  /** 簡約扁平／減少動態效果時的 CSS 彈一下（毫秒） */
-  popMs: 260,
+  /** 減少動態效果時的 CSS 輕彈一下（毫秒） */
+  popMs: 160,
   /** 動畫最長多久一定換回靜態圖示（毫秒；動畫本身約 0.7 秒） */
   maxMs: 1500,
 } as const;
