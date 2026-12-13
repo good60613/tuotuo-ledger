@@ -26,7 +26,7 @@ interface Step {
 const STEPS: Step[] = [
   { page: '首頁', coin: 'happy', title: '嗨，我是拖拖！', text: '拖拖記帳的記帳方式很簡單：大部分的事，用手指「拖」一下就好。我帶你看一圈，大概一分鐘。' },
   { page: '首頁', target: '.home-sum', coin: 'cool', title: '剩餘可用', text: '最大的數字是「這個月還能花多少」：一般帳戶加起來，先扣掉預算、還沒還朋友的錢（右邊小字）。下面是本月、今日的支出和收入。' },
-  { page: '首頁', target: '.sum-avg', coin: 'note', title: '平均每天能花多少', text: '剩餘可用 ÷ 離結算日（發薪日）還有幾天。照這個數字花，撐得到下次發薪。右上的「今日額度」每天 0 點用它當起點，當天花錢往下扣、收錢往上加，可以變負數（變紅）。可以在設定裡關掉。' },
+  { page: '首頁', target: '.sum-avg', coin: 'note', title: '平均每天能花多少', text: '剩餘可用 ÷ 離結算日（發薪日）還有幾天。照這個數字花，撐得到下次發薪。右上的「今日額度」每天 0 點用它當起點，當天花錢往下扣（可以變負數，變紅）；收錢會攤平到剩下的每一天，今天只加一份。可以在設定裡關掉。' },
   { page: '首頁', target: '.quote-quick', coin: 'note', title: '記一筆', text: '最基本的記帳方法：按這裡，輸入金額、選分類就好。' },
   { page: '首頁', target: '.cards', coin: 'happy', title: '試試看：拖卡片記帳', text: '按住一張帳戶卡，拖到下面出現的「支出」放開，就會用這個帳戶記一筆支出。', tryIt: true },
   { page: '首頁', target: '.cards', coin: 'cool', title: '試試看：拖卡片轉帳', text: '把一張卡拖到另一張卡上放開，就是轉帳（例如從銀行領現金）。', tryIt: true },
