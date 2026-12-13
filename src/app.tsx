@@ -158,7 +158,7 @@ export function App() {
             data-nav={id}
             onClick={() => {
               setNavPlay((m) => ({ ...m, [id]: (m[id] ?? 0) + 1 }));
-              goPage(i);
+              goPage(i, true); // 4.2.1 點導覽：直接換頁＋輕淡入，不再整排滑過去
               if (i === HOME_PAGE) setHomeTick((n) => n + 1);
             }}
             aria-current={i === s.page ? 'page' : undefined}

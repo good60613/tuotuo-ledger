@@ -24,16 +24,13 @@ describe('STYLE_MOTION', () => {
     }
   });
 
-  it('各風格的個性：flat 比 glass 短、paper 比 glass 長、pixel 用 steps()', () => {
-    expect(STYLE_MOTION.flat.pushMs).toBeLessThan(STYLE_MOTION.glass.pushMs);
-    expect(STYLE_MOTION.paper.pushMs).toBeGreaterThan(STYLE_MOTION.glass.pushMs);
-    expect(STYLE_MOTION.pixel.pushEase).toMatch(/^steps\(8/);
-    // 3.3 實測：換頁用階梯會像掉格，像素的換頁要維持平滑
-    expect(STYLE_MOTION.pixel.pageEase).not.toMatch(/^steps/);
-    // 4.2 流動感：展開／換頁的起始值
-    expect(STYLE_MOTION.glass.entryScale).toBeCloseTo(0.85);
-    expect(STYLE_MOTION.glass.pageScale).toBeCloseTo(0.97);
-    expect(STYLE_MOTION.flat.entryRadiusPx).toBe(0);
+  it('4.2.1 過場收短：切頁不縮放不半透明、記一筆只上浮淡入', () => {
+    const g = STYLE_MOTION.glass;
+    expect(g.pageScale).toBe(1);
+    expect(g.pageFade).toBe(1);
+    expect(g.entryScale).toBe(1);
+    expect(g.entryRadiusPx).toBe(0);
+    for (const k of ['pageMs', 'pushMs', 'popMs', 'sheetInMs', 'sheetOutMs', 'dialogInMs', 'dialogOutMs', 'backdropMs'] as const) expect(g[k], k).toBeLessThanOrEqual(220);
   });
 
   it('毛玻璃的換頁時間沿用 config 的 PAGER.animMs', () => {
@@ -57,7 +54,7 @@ describe('減少動態', () => {
     }
   });
   it('沒開減少動態時回傳原值', () => {
-    expect(resolveMotion('paper', false)).toEqual(STYLE_MOTION.paper);
+    expect(resolveMotion('glass', false)).toEqual(STYLE_MOTION.glass);
   });
   it('系統開了 prefers-reduced-motion：resolveMotion 預設讀到並回 0ms', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
@@ -70,7 +67,7 @@ describe('ghostOut／applyMotionVars 在沒有 DOM 的環境', () => {
     expect(() => ghostOut(null, 'sub')).not.toThrow();
     expect(ghostOut(null, 'sheet')).toBeNull();
     expect(ghostOut({} as Element, 'dialog')).toBeNull();
-    expect(() => applyMotionVars('paper')).not.toThrow();
+    expect(() => applyMotionVars('glass')).not.toThrow();
   });
 });
 
@@ -142,10 +139,8 @@ describe('applyMotionVars（假 document）', () => {
     vi.stubGlobal('document', { documentElement: { style: { setProperty: (k: string, v: string) => void props.set(k, v) } } });
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     applyMotionVars('glass');
-    const glassPush = props.get('--mo-push-ms');
-    applyMotionVars('paper');
-    expect(props.get('--mo-push-ms')).not.toBe(glassPush);
-    expect(props.get('--mo-entry-scale')).toBe('0.9');
+    expect(props.get('--mo-push-ms')).toBe(STYLE_MOTION.glass.pushMs + 'ms');
+    expect(props.get('--mo-entry-scale')).toBe('1');
     for (const k of ['page-ms', 'page-ease', 'push-ms', 'push-ease', 'pop-ms', 'sheet-in-ms', 'sheet-out-ms', 'dialog-in-ms', 'dialog-out-ms', 'backdrop-ms', 'press-ms']) {
       expect(props.has('--mo-' + k), k).toBe(true);
     }
@@ -188,9 +183,9 @@ describe('4.2 流動效果純函式', () => {
     expect(entryOriginFor(rect, { x: 120, y: 700, t: 0 }, ENTRY_ORIGIN.staleMs + 10)).toBe('352px 736px');
     expect(entryOriginFor(rect, null, 0)).toBe('352px 736px');
   });
-  it('圖示動畫：扁平是 scale 1→.9→1.05→1，其他都有 keyframes', () => {
-    const f = popFrames('flat');
-    expect(f.map((k) => k.transform)).toEqual(['scale(1)', 'scale(.9)', 'scale(1.05)', 'scale(1)']);
+  it('圖示動畫：減少動態效果是 scale 1→.94→1 輕彈，其他都有 keyframes', () => {
+    const f = popFrames('simple');
+    expect(f.map((k) => k.transform)).toEqual(['scale(1)', 'scale(.94)', 'scale(1)']);
     for (const k of ['wiggle', 'hop', 'dash', 'pulse', 'bounce'] as const) expect(popFrames(k).length).toBeGreaterThan(2);
   });
   it('捲動淡出：沒溢出不加；到頂只淡下緣、中間兩側都淡、到底只淡上緣', () => {
