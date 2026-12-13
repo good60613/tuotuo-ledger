@@ -458,12 +458,12 @@ export function SettingsPage() {
   };
   const clearAll = async () => {
     if (!(await firstConfirm(
-      '清空所有資料？',
+      '清除所有資料？',
       '所有帳戶、紀錄、設定都會刪除（分類與標籤恢復預設），無法復原。\n建議先匯出完整備份。',
       '繼續',
     ))) return;
     if (!(await confirmDanger('再確認一次', '帳戶、紀錄、設定全部清除，無法復原。確定嗎？', '全部清除'))) return;
-    await applyReset(() => blankData(), 'pre-clear-all', '已清空所有資料（原本的資料已自動存檔）');
+    await applyReset(() => blankData(), 'pre-clear-all', '已清除所有資料（原本的資料已自動存檔）');
   };
 
   const banks = bankAccounts(d);
@@ -491,7 +491,7 @@ export function SettingsPage() {
           <h1 class="page-title">設定</h1>
           {/* 2.6 依用途分五類；選項短的用按鈕框，長的進下一層或彈窗 */}
           <section class="panel">
-            <h3>外觀</h3>
+            <h3>外觀與字體</h3>
             <div class="setting-row">
               <span>外觀</span>
               <div class="mini-seg">
@@ -535,10 +535,6 @@ export function SettingsPage() {
                 <span class="muted">{fontById(d.settings.appFont)?.label} ›</span>
               </button>
             )}
-          </section>
-
-          <section class="panel">
-            <h3>圖示</h3>
             <button class="setting-row" onClick={() => setSheet({ k: 'coin', which: 'coinHome' })}>
               <span>首頁小語圖示</span>
               <span class="muted">{coinText(d.settings.coinHome ?? 'auto')} ›</span>
@@ -559,7 +555,25 @@ export function SettingsPage() {
           </section>
 
           <section class="panel">
-            <h3>記帳</h3>
+            <h3>帳務及管理</h3>
+            <button class="setting-row" onClick={() => setView('accounts')}><span>帳戶管理</span><span class="muted">{banks.length} 個 ›</span></button>
+            <button class="setting-row" onClick={() => setView('small')}><span>小帳戶管理</span><span class="muted">錢包、投資、儲蓄 ›</span></button>
+            <button class="setting-row" onClick={() => setView('categories')}>
+              <span>分類管理</span>
+              <span class="muted">{d.settings.autoSortCategories ? '自動排序' : '手動排序'} ›</span>
+            </button>
+            <button class="setting-row" onClick={() => setSheet({ k: 'tags' })}>
+              <span>備註標籤</span>
+              <span class="muted">已釘選 {pinnedCount(d)} 個 ›</span>
+            </button>
+            <button class="setting-row" onClick={() => setSheet({ k: 'carrier' })}>
+              <span>手機條碼載具</span>
+              <span class="muted">{d.settings.carrierCode || '未設定'} ›</span>
+            </button>
+          </section>
+
+          <section class="panel">
+            <h3>功能與切換</h3>
             <div class="setting-row">
               <span>首頁使用</span>
               <div class="mini-seg">
@@ -574,7 +588,7 @@ export function SettingsPage() {
                 ))}
               </div>
             </div>
-            <Row label="首頁平均／日與今日額度" note="剩餘可用 ÷ 離結算日天數（含今天）。旁邊小字是即時的；右上「今日額度」是當天第一次開 App 定起點，之後花錢扣、收錢加">
+            <Row label="首頁平均／日與今日額度" note="剩餘可用 ÷ 離結算日天數（含今天）。旁邊小字是即時的；右上「今日額度」是每天 0 點的平均／日當起點，之後花錢扣、收錢加">
               <OnOff on={dailyAvgOn(d.settings)} onChange={(on) => setSetting({ dailyAvg: on })} />
             </Row>
             <div class="setting-row">
@@ -624,7 +638,7 @@ export function SettingsPage() {
           </section>
 
           {native && <section class="panel">
-            <h3>通知與隱私</h3>
+            <h3>通知及隱私</h3>
             <Row label="通知欄快捷列">
               <OnOff
                 on={notifBarOn(d.settings)}
@@ -644,39 +658,25 @@ export function SettingsPage() {
           </section>}
 
           <section class="panel">
-            <h3>說明</h3>
-            <button class="setting-row" onClick={() => setView('help')}>
-              <span>使用說明</span>
-              <span class="muted">13 篇 ›</span>
-            </button>
+            <h3>說明與教學</h3>
             <button class="setting-row" onClick={() => { setState({ tutorial: true }); goPage(pageIndex('首頁')); }}>
-              <span>重看新手教學</span>
-              <span class="muted">›</span>
+              <span>新手教學</span>
+              <span class="muted">重看 ›</span>
             </button>
-          </section>
-
-          <section class="panel">
-            <h3>管理</h3>
-            <button class="setting-row" onClick={() => setView('accounts')}><span>帳戶管理</span><span class="muted">{banks.length} 個 ›</span></button>
-            <button class="setting-row" onClick={() => setView('small')}><span>小帳戶管理</span><span class="muted">錢包、投資、儲蓄 ›</span></button>
-            <button class="setting-row" onClick={() => setView('categories')}>
-              <span>分類管理</span>
-              <span class="muted">{d.settings.autoSortCategories ? '自動排序' : '手動排序'} ›</span>
+            <button class="setting-row" onClick={() => setView('help')}>
+              <span>詳細說明</span>
+              <span class="muted">使用說明 ›</span>
             </button>
-            <button class="setting-row" onClick={() => setSheet({ k: 'tags' })}>
-              <span>備註標籤</span>
-              <span class="muted">已釘選 {pinnedCount(d)} 個 ›</span>
-            </button>
-            <button class="setting-row" onClick={() => setSheet({ k: 'carrier' })}>
-              <span>手機條碼載具</span>
-              <span class="muted">{d.settings.carrierCode || '未設定'} ›</span>
+            <button class="setting-row" onClick={async () => showToast((await copyText(aiPrompt())) ? 'AI 使用說明書（提示詞）已複製，貼給你的 AI 就好' : '複製失敗')}>
+              <span>AI 使用說明書</span>
+              <span class="muted">複製 ›</span>
             </button>
           </section>
         </>
       ) : (
         <div class="sub-head">
           <button class="icon-btn" onClick={() => setView('menu')} aria-label="返回設定"><Icon name="chevron-left" /></button>
-          <h1 class="page-title">{{ accounts: '帳戶管理', small: '小帳戶管理', categories: '分類管理', backup: '資料備份', demo: '清空或範例', help: '說明' }[view]}</h1>
+          <h1 class="page-title">{{ accounts: '帳戶管理', small: '小帳戶管理', categories: '分類管理', backup: '存檔、備份', demo: '重設', help: '說明' }[view]}</h1>
         </div>
       )}
 
@@ -762,10 +762,12 @@ export function SettingsPage() {
       </section>}
 
 
+      {/* 4.1 規格書 2-6：雲端備份、匯入及匯出、從其他軟體匯入 收在「存檔、備份」底下 */}
+      {view === 'menu' && <div class="set-group-title">存檔、備份</div>}
       {(view === 'backup' || view === 'menu') && s.cloud.available && <CloudPanel cloud={s.cloud} />}
 
       {(view === 'backup' || view === 'menu') && <section class="panel">
-        <h3>匯出與匯入</h3>
+        <h3>匯入及匯出</h3>
         <p class="muted small">資料存在這支手機上。沒有連結雲端的話，換手機或清除瀏覽器資料前，請先匯出完整備份。</p>
         <div class="btn-row">
           <button class="btn" onClick={() => doExport('full')}>匯出完整備份</button>
@@ -837,24 +839,16 @@ export function SettingsPage() {
       </section>}
 
       {(view === 'demo' || view === 'menu') && <section class="panel">
-        <h3>清空或範例</h3>
+        <h3>重設</h3>
         <div class="btn-row three">
           <button class="btn secondary" onClick={loadSample}>載入範例</button>
           <button class="btn warn" onClick={clearRecordsOnly}>清空紀錄</button>
-          <button class="btn danger" onClick={clearAll}>清空所有資料</button>
+          <button class="btn danger" onClick={clearAll}>清除所有資料</button>
         </div>
         <p class="muted small">由左到右越來越危險。清空紀錄只刪記帳紀錄，帳戶與設定保留。</p>
       </section>}
 
       {view === 'help' && <HelpPage />}
-
-      {/* 3.0：最下面顯示版本號（APK 讀 App 本身的版本，改版不用另外改這裡） */}
-      {view === 'menu' && (
-        <button class="setting-row license-row" onClick={() => setSheet({ k: 'license' })}>
-          <span>開放原始碼授權</span>
-          <span class="muted">Lucide ›</span>
-        </button>
-      )}
 
       {view === 'menu' && (
         <section class="panel">
@@ -867,6 +861,13 @@ export function SettingsPage() {
             <span class="muted">{appVersion} ›</span>
           </button>
         </section>
+      )}
+
+      {view === 'menu' && (
+        <button class="setting-row license-row" onClick={() => setSheet({ k: 'license' })}>
+          <span>開放原始碼授權</span>
+          <span class="muted">Lucide ›</span>
+        </button>
       )}
 
       {view === 'menu' && (

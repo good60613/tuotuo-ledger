@@ -8,7 +8,7 @@ import { canMoveTx, slotTime, moveTx, type DropSlot } from '../data/txMove';
 import { OpError } from '../data/ops';
 import { shortDay, hm } from '../format';
 import type { TxDragOptions } from '../gestures/txDrag';
-import { totals, periodKey, dayKey, touchesAccount, statEffect, kindLookup, inMainLedger } from '../data/calc';
+import { totals, periodKey, periodRange, dayKey, touchesAccount, statEffect, kindLookup, inMainLedger } from '../data/calc';
 import { Balls } from '../components/Balls';
 import { TxList } from '../components/TxList';
 import { BottomBar } from '../components/BottomBar';
@@ -20,7 +20,9 @@ import { openTx, quickEntry, askDeleteTxs } from '../actions';
 import { openRing } from '../gestures/ring';
 import { money } from '../format';
 import { prevBalances } from '../data/prevBalance';
-import { prevBalanceOn } from '../features';
+import { prevBalanceOn, detailCatGrid, detailDayNet } from '../features';
+import { Sheet } from '../components/Sheet';
+import { Icon } from '../components/Icon';
 
 export function DetailPage() {
   const s = useAppState();
@@ -30,6 +32,10 @@ export function DetailPage() {
   const sd = d.settings.settleDay;
   const period = f.period ?? periodKey(new Date(), sd);
   const m = totals(d, { period, accountId: f.accountId });
+  // 這一期結束的那天＝下一個結算日（例如「1/5」）
+  const settleEnd = periodRange(period, sd).end;
+  const settleText = `${settleEnd.getMonth() + 1}/${settleEnd.getDate()}`;
+  const [showOpts, setShowOpts] = useState(false);
   const kindOf = kindLookup(d.accounts);
   // 搜尋的範圍是全部月份，不受日期膠囊限制
   const q = (f.q ?? '').trim();
@@ -99,7 +105,7 @@ export function DetailPage() {
   return (
     <PageLayout
       class="page-pad detail has-bar"
-      head={<CollapseHead expense={m.expense} income={m.income} />}
+      head={<CollapseHead expense={m.expense} income={m.income} middle={<>結算日 <b>{settleText}</b></>} />}
       fab={<Fab onClick={() => quickEntry(f.accountId)} label="快速記帳" />}
       bar={
         <BottomBar>
@@ -122,6 +128,10 @@ export function DetailPage() {
           <div class="amt-label">本期支出</div>
           <div class="amt-mid expense">{money(m.expense)}</div>
         </div>
+        <div class="month-mid">
+          <div class="amt-label">結算日</div>
+          <div class="amt-sub">{settleText}</div>
+        </div>
         <div>
           <div class="amt-label">本期收入</div>
           <div class="amt-mid income">{money(m.income)}</div>
@@ -130,7 +140,46 @@ export function DetailPage() {
 
       <Balls data={d} />
 
-      <TxList data={d} txs={txs} onTap={multi ? (t) => toggle(t.id) : openTx} selected={multi ? new Set(multi) : undefined} drag={drag} prevBal={prevBalanceOn(d.settings) ? prevBalances(d) : null} empty={q ? '找不到符合的紀錄' : '這個條件下沒有紀錄'} />
+      <div class="tl-tools">
+        <button class="icon-btn" onClick={() => setShowOpts(true)} aria-label="紀錄顯示設定"><Icon name="sliders-horizontal" size={20} /></button>
+      </div>
+
+      <TxList data={d} txs={txs} onTap={multi ? (t) => toggle(t.id) : openTx} selected={multi ? new Set(multi) : undefined} drag={drag} prevBal={prevBalanceOn(d.settings) ? prevBalances(d) : null} daySum={detailDayNet(d.settings) ? 'net' : 'expense'} empty={q ? '找不到符合的紀錄' : '這個條件下沒有紀錄'} />
+      {showOpts && <DetailOptions onClose={() => setShowOpts(false)} />}
     </PageLayout>
+  );
+}
+
+/** 紀錄區右上齒輪打開的小設定單：每天小計、卡片記前金額、分類篩選排法（都存在設定裡，缺值＝舊行為） */
+function DetailOptions({ onClose }: { onClose: () => void }) {
+  const st = useAppState().data.settings;
+  const set = (patch: Partial<typeof st>) => updateData((x) => ({ ...x, settings: { ...x.settings, ...patch } }));
+  const net = detailDayNet(st);
+  const prevOn = prevBalanceOn(st);
+  const grid = detailCatGrid(st);
+  return (
+    <Sheet title="紀錄顯示設定" onClose={onClose}>
+      <div class="setting-row">
+        <span>每天小計顯示</span>
+        <div class="mini-seg">
+          <button class={net ? '' : 'on'} onClick={() => set({ detailDaySum: 'expense' })}>支出</button>
+          <button class={net ? 'on' : ''} onClick={() => set({ detailDaySum: 'net' })}>淨額</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>卡片顯示記帳前金額</span>
+        <div class="mini-seg">
+          <button class={prevOn ? 'on' : ''} onClick={() => set({ showPrevBalance: true })}>開</button>
+          <button class={prevOn ? '' : 'on'} onClick={() => set({ showPrevBalance: false })}>關</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>分類篩選顯示</span>
+        <div class="mini-seg">
+          <button class={grid ? 'on' : ''} onClick={() => set({ detailCatLayout: 'grid' })}>圖示</button>
+          <button class={grid ? '' : 'on'} onClick={() => set({ detailCatLayout: 'list' })}>條列</button>
+        </div>
+      </div>
+    </Sheet>
   );
 }

@@ -8,7 +8,6 @@ import { saveData, requestPersistence, deviceStorage } from './data/storage';
 import { sampleData } from './data/seed';
 import { TOAST_MS, TOAST_EXIT_MS, TRANSITION, RECURRING_CHECK_MS } from './config';
 import { postDueRecurring } from './data/recurring';
-import { makeQuotaAnchor, dayKey, type QuotaAnchor } from './data/calc';
 import { makeFlash, FLASH_TOTAL_MS, type Flash } from './components/AmountFlash';
 import { flyTargetOf, lightRows } from './amountFly';
 import { boot, ensureDailySnapshot, loadSnapshotData, replaceWithSnapshot, type BlockReason } from './data/boot';
@@ -48,8 +47,10 @@ export type Overlay =
       txId?: string;
       /** 4.0 從哪類子畫面進來（帳戶選單只列一般＋同類，見 accountScope.ts）；不給＝主 */
       scope?: AccountScope;
+      /** 待辦頁「記一筆」自動帶入的特殊標籤（報帳／先付／先欠／預算）；等同進來就先點好那顆膠囊。不給＝沒有 */
+      mark?: 'advance' | 'owed' | 'budget' | 'reimb';
     }
-  /** 小帳戶子畫面（悠遊卡、電子錢包、投資、儲蓄） */
+  /** 小帳戶子畫面（電子卡、電子錢包、投資、儲蓄） */
   | { kind: 'sub'; ball: 'easycard' | 'ewallet' | 'invest' | 'saving' }
   | { kind: 'placeholder'; title: string; lines: string[] };
 
@@ -417,33 +418,12 @@ export function runRecurring(now: Date = new Date()) {
   if (r.posted.length) showToast(`定期建了 ${r.posted.length} 筆預算`);
 }
 
-// ===== 4.0 今日額度的起點（存這台裝置；讀寫失敗當作沒有，首頁會現算） =====
-const QUOTA_KEY = 'toto.quotaAnchor';
-
-export function quotaAnchor(): QuotaAnchor | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(QUOTA_KEY) ?? 'null');
-    return v && typeof v.day === 'string' && Number.isFinite(v.start) && Number.isFinite(v.net0) ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-/** 當天第一次開 App（或跨日、資料整份換掉）時定下今日額度的起點；當天已有就不動 */
-function ensureQuotaAnchor(force = false) {
-  if (state.blocked || !state.ready) return;
-  const now = new Date();
-  if (!force && quotaAnchor()?.day === dayKey(now)) return;
-  try { localStorage.setItem(QUOTA_KEY, JSON.stringify(makeQuotaAnchor(state.data, now))); } catch { /* 略過 */ }
-}
-
 /** 3.6 App 一直開著跨過 0 點：馬上補跑自動記帳並重畫 */
 function armMidnight() {
   const n = new Date();
   const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 1);
   setTimeout(() => {
     runRecurring();
-    ensureQuotaAnchor();
     setState({});
     armMidnight();
   }, next.getTime() - n.getTime());
@@ -461,13 +441,11 @@ function startRunning() {
   if (running) return;
   running = true;
   runRecurring();
-  ensureQuotaAnchor();
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible') return;
       dailySnapshot();
       runRecurring();
-      ensureQuotaAnchor();
       setState({}); // 3.6 可能跨日了：畫面重算（今日、今日額度）
     });
     setInterval(runRecurring, RECURRING_CHECK_MS);
@@ -507,7 +485,6 @@ export async function replaceData(next: AppData, reason: SnapshotReason) {
   const wasBlocked = !!state.blocked;
   blockedRaw = null;
   setState({ data: next, blocked: null, ready: true });
-  ensureQuotaAnchor(true); // 4.0 整份換掉：今日額度重新定起點
   if (wasBlocked) {
     requestPersistence();
     startRunning();

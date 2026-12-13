@@ -133,11 +133,12 @@ describe('已支付', () => {
 });
 
 describe('逾期與統計', () => {
-  it('結算期結束還沒付＝逾期，保留不延期', () => {
+  it('4.1 過了預算那天還沒付＝逾期（當天不算），保留不延期', () => {
     const { data: d } = budget(base(), 1000, 'A', iso(9, 20)); // 10/20
     const b = d.transactions[0];
     expect(isOverdueBudget(b, 1, NOW)).toBe(true);
-    expect(isOverdueBudget(b, 1, new Date(2026, 9, 31))).toBe(false);
+    expect(isOverdueBudget(b, 1, new Date(2026, 9, 20, 23))).toBe(false);
+    expect(isOverdueBudget(b, 1, new Date(2026, 9, 21))).toBe(true);
     expect(overdueCount(d, NOW)).toBe(1);
     expect(b.occurredAt).toBe(iso(9, 20));
   });

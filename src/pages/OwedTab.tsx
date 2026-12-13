@@ -200,7 +200,7 @@ function OwedDetail({ t, onClose, onPay, onRevert }: { t: Transaction; onClose: 
 
 function OwedPay({ ids, total, onClose, onDone }: { ids: string[]; total: number; onClose: () => void; onDone: () => void }) {
   const d = useAppState().data;
-  // 只能用一般帳戶、悠遊卡、電子錢包還（儲蓄、投資、其他不行）
+  // 只能用一般帳戶、電子卡、電子錢包還（儲蓄、投資、其他不行）
   const allowed = owedRepayAccounts(d).map((a) => a.id);
   const [acc, setAcc] = useState<string | null>(() => {
     const x = getState().data;

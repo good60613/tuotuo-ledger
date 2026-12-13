@@ -44,6 +44,16 @@ export function accountGrid(settings: Pick<Settings, 'accountLayout'> | undefine
   return settings?.accountLayout === 'grid';
 }
 
+/** 明細「分類」篩選選單是否用一排圖示（格狀）排法（缺值＝條列） */
+export function detailCatGrid(settings: Pick<Settings, 'detailCatLayout'> | undefined): boolean {
+  return settings?.detailCatLayout === 'grid';
+}
+
+/** 明細每天小計是否顯示淨額（收入－支出）（缺值＝顯示支出） */
+export function detailDayNet(settings: Pick<Settings, 'detailDaySum'> | undefined): boolean {
+  return settings?.detailDaySum === 'net';
+}
+
 /** 首頁是否用明細頁（2.2，缺值＝帳戶頁） */
 export function detailHome(settings: Pick<Settings, 'homePage'> | undefined): boolean {
   return settings?.homePage === 'detail';

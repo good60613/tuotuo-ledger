@@ -34,7 +34,7 @@ export function blankData(): AppData {
 
 function smallAccounts(scale: number): Account[] {
   return [
-    { id: 'a-easy', name: '悠遊卡', kind: 'easycard', initialBalance: 350 * scale, order: 0 },
+    { id: 'a-easy', name: '電子卡', kind: 'easycard', initialBalance: 350 * scale, order: 0 },
     { id: 'a-linepay', name: 'LINE Pay', kind: 'ewallet', initialBalance: 1200 * scale, order: 1 },
     { id: 'a-jko', name: '街口支付', kind: 'ewallet', initialBalance: 300 * scale, order: 2 },
     { id: 'a-invest', name: '待投入', kind: 'invest', subtype: 'cash', initialBalance: 20000 * scale, order: 0 },
@@ -105,7 +105,7 @@ export function sampleData(now: Date = new Date()): AppData {
     tx({ type: 'transfer', amount: 5000, accountId: 'a-salary', toAccountId: 'a-saving', note: '存起來', occurredAt: daysAgo(3, 9) }),
     tx({ type: 'transfer', amount: 10000, accountId: 'a-invest', toAccountId: 'a-0050', note: '', source: 'invest-buy', occurredAt: daysAgo(3, 10) }),
     tx({ type: 'income', amount: 1500, accountId: 'a-post', categoryId: 'c-i3', note: '家教', occurredAt: daysAgo(2, 17) }),
-    tx({ type: 'transfer', amount: 500, accountId: 'a-salary', toAccountId: 'a-easy', note: '悠遊卡儲值', occurredAt: daysAgo(2, 18) }),
+    tx({ type: 'transfer', amount: 500, accountId: 'a-salary', toAccountId: 'a-easy', note: '電子卡儲值', occurredAt: daysAgo(2, 18) }),
     tx({ type: 'expense', amount: 1000, accountId: 'a-salary', categoryId: 'c-e6', note: '', occurredAt: daysAgo(2, 20) }),
     tx({ type: 'expense', amount: 120, accountId: 'a-linepay', categoryId: 'c-e1', note: '便當', occurredAt: daysAgo(1, 12, 10) }),
     tx({

@@ -8,7 +8,7 @@ export const SMALL_KINDS: AccountKind[] = ['easycard', 'ewallet', 'invest', 'sav
 
 export const KIND_LABEL: Record<AccountKind, string> = {
   bank: '一般帳戶',
-  easycard: '悠遊卡',
+  easycard: '電子卡',
   ewallet: '電子錢包',
   invest: '投資',
   saving: '儲蓄',
@@ -194,6 +194,10 @@ export interface Settings {
   uiStyle?: UiStyleId;
   /** 3.6 記帳頁選帳戶的排法：'grid'＝方塊（一排兩格）；缺值＝條列。判斷一律用 features.ts 的 accountGrid() */
   accountLayout?: 'list' | 'grid';
+  /** 明細底部「分類」篩選選單的排法：'grid'＝一排圖示（格狀）；缺值＝條列（現行）。判斷一律用 features.ts 的 detailCatGrid()。舊資料、舊備份不用升版 */
+  detailCatLayout?: 'list' | 'grid';
+  /** 明細時間軸每天小計顯示什麼：'net'＝淨額（收入－支出）；缺值＝支出（現行）。判斷一律用 features.ts 的 detailDayNet()。舊資料、舊備份不用升版 */
+  detailDaySum?: 'expense' | 'net';
 }
 
 export type ThemeMode = 'light' | 'dark' | 'system';

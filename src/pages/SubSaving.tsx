@@ -157,6 +157,11 @@ function SavingEntry({ goals, preset, onClose }: { goals: Account[]; preset: str
   const [pickOther, setPickOther] = useState(false);
   const [note, setNote] = useState('');
   const needsOther = kind !== 'interest';
+  // 4.1 取出只能回一般帳戶：原本選的是別的儲蓄目標就清掉
+  const otherKind = d.accounts.find((a) => a.id === other)?.kind;
+  useEffect(() => {
+    if (kind === 'out' && other && otherKind !== 'bank') setOther(null);
+  }, [kind, other, otherKind]);
   return (
     <AmountForm
       title="儲蓄記一筆"
@@ -203,7 +208,7 @@ function SavingEntry({ goals, preset, onClose }: { goals: Account[]; preset: str
           title={kind === 'in' ? '從哪個帳戶存入' : '取出轉到哪個帳戶'}
           value={other}
           exclude={gid}
-          only={scopeAccountIds(d, 'saving')}
+          only={kind === 'out' ? scopeAccountIds(d, 'saving')?.filter((id) => d.accounts.find((x) => x.id === id)?.kind === 'bank') : scopeAccountIds(d, 'saving')}
           footnote={scopeFootnote('saving')}
           onPick={setOther}
           onClose={() => setPickOther(false)}

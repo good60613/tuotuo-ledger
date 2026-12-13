@@ -44,7 +44,7 @@ html[data-style="paper"] :is(.btn, .pill-btn, .period-switch, .seg button, .todo
 }
 html[data-style="paper"] .mini-seg { border-radius: 7px; }
 html[data-style="paper"] .mini-seg button { border-radius: 5px; }
-html[data-style="paper"] :is(.cap, .mark-chip, .chip, .tag, .toast-undo, .toast-hold, .quote-quick, .sample-chip, .sample-chip-x, .collapse-bar, .notice-btn, .todo-count) { border-radius: var(--r-pill); }
+html[data-style="paper"] :is(.cap, .mark-chip, .chip, .tag, .toast-undo, .toast-hold, .quote-quick, .sample-chip, .sample-chip-x, .collapse-bar, .collapse-below, .notice-btn, .todo-count) { border-radius: var(--r-pill); }
 html[data-style="paper"] .bottom-nav { border-radius: 10px 8px 10px 8px / 8px 10px 8px 10px; }
 html[data-style="paper"] .nav-icon { border-radius: 8px; }
 html[data-style="paper"] .toast-capsule { border-radius: 9px 7px 8px 7px / 7px 9px 7px 8px; }

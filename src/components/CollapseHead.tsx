@@ -2,10 +2,28 @@
 // 做法：小條本身不佔版面（高度 0 的 sticky 外框＋絕對定位內容），所以出現、收起時列表不會跳動；
 // 原本的完整頂部（含五顆球）照常跟著捲動，捲回頂端自然完整出現。
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import { COLLAPSE_HEAD } from '../config';
 import { money } from '../format';
 
-export function CollapseHead({ expense, income, label = '本期' }: { expense: number; income: number; label?: string }) {
+export function CollapseHead({
+  expense,
+  income,
+  label = '本期',
+  middle,
+  below,
+  solid,
+}: {
+  expense: number;
+  income: number;
+  label?: string;
+  /** 放在支出、收入中間的內容（明細放結算日） */
+  middle?: ComponentChildren;
+  /** 小條下面再多一小行（統計放「連續記帳 N 天」） */
+  below?: ComponentChildren;
+  /** 底色不透明 */
+  solid?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -28,10 +46,12 @@ export function CollapseHead({ expense, income, label = '本期' }: { expense: n
   }, []);
   return (
     <div ref={ref} class={`collapse-head${on ? ' on' : ''}`} aria-hidden={!on} style={{ '--ch-ms': COLLAPSE_HEAD.animMs + 'ms' }}>
-      <div class="collapse-bar glass">
+      <div class={`collapse-bar glass${solid ? ' solid' : ''}`}>
         <span>{label}支出 <b class="expense">{money(expense)}</b></span>
+        {middle != null && <span class="collapse-mid">{middle}</span>}
         <span>{label}收入 <b class="income">{money(income)}</b></span>
       </div>
+      {below != null && <div class={`collapse-below${solid ? ' solid' : ''}`}>{below}</div>}
     </div>
   );
 }

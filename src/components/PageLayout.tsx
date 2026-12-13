@@ -32,9 +32,9 @@ export function PageLayout(p: Props) {
 }
 
 /** 右下「記一筆」浮動按鈕（明細、小帳戶子畫面共用） */
-export function Fab({ onClick, label = '記一筆' }: { onClick: () => void; label?: string }) {
+export function Fab({ onClick, label = '記一筆', class: cls }: { onClick: () => void; label?: string; class?: string }) {
   return (
-    <button class="fab" onClick={onClick} aria-label={label}>
+    <button class={cls ? `fab ${cls}` : 'fab'} onClick={onClick} aria-label={label}>
       <Icon name="plus" size={28} />
     </button>
   );

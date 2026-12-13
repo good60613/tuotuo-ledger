@@ -1,4 +1,4 @@
-// 小帳戶子畫面（點首頁或明細頁的小帳戶球進來）：悠遊卡、電子錢包。投資、儲蓄在各自的檔案。
+// 小帳戶子畫面（點首頁或明細頁的小帳戶球進來）：電子卡、電子錢包。投資、儲蓄在各自的檔案。
 import { useState } from 'preact/hooks';
 import { useAppState, openOverlay, updateData, showToast, type Overlay } from '../store';
 import { allBalances } from '../data/calc';
@@ -46,7 +46,7 @@ export function CalibrateSheet({ accountId, name, onClose }: { accountId: string
   );
 }
 
-/** 悠遊卡（單一帳戶）與電子錢包（可多個，卡片列可左右滑） */
+/** 電子卡（單一帳戶）與電子錢包（可多個，卡片列可左右滑） */
 function WalletSub({ kind }: { kind: 'easycard' | 'ewallet' }) {
   const d = useAppState().data;
   const bal = allBalances(d);
@@ -62,7 +62,7 @@ function WalletSub({ kind }: { kind: 'easycard' | 'ewallet' }) {
 
   return (
     <SubFrame
-      title={kind === 'easycard' ? '悠遊卡' : '電子錢包'}
+      title={kind === 'easycard' ? '電子卡' : '電子錢包'}
       total={money(total)}
       accountIds={shown}
       topRight={target && <button class="pill-btn small" onClick={() => setCalib(true)}>校正</button>}

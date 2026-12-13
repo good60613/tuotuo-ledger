@@ -140,3 +140,124 @@ export function BarChart({ values, labels, color }: { values: number[]; labels: 
     </svg>
   );
 }
+
+// ===================== 4.1 統計新圖 =====================
+
+/** 整數、好讀的刻度：0 到 max，每格是 1／2／5 × 10ⁿ（至少 1 元） */
+export function niceTicks(max: number, count = 4): number[] {
+  const raw = Math.max(1, max) / count;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? 10 * p);
+  const top = Math.ceil(Math.max(1, max) / step) * step;
+  const out: number[] = [];
+  for (let v = 0; v <= top + 1e-9; v += step) out.push(Math.round(v));
+  return out;
+}
+
+/** 刻度文字：一律整數；剛好整萬才寫「N萬」 */
+const tickText = (v: number) => (v >= 10000 && v % 10000 === 0 ? `${v / 10000}萬` : v.toLocaleString('en-US'));
+
+function Grid({ ticks, y }: { ticks: number[]; y: (v: number) => number }) {
+  return (
+    <>
+      {ticks.map((v, k) => (
+        <g key={k}>
+          <line x1={AXIS_L} x2={W - 4} y1={y(v)} y2={y(v)} style={{ stroke: k === 0 ? 'var(--chart-axis)' : 'var(--chart-grid)' }} />
+          <text x={AXIS_L - 4} y={y(v) + 3} font-size="9" text-anchor="end" style={{ fill: 'var(--muted)' }}>{tickText(v)}</text>
+        </g>
+      ))}
+    </>
+  );
+}
+
+/**
+ * 花費進度：實線＝累積支出（到今天），虛線＝照今日額度應花到的累積；實線超過虛線的那段變紅。
+ */
+export function SpendProgressChart({ spent, plan, labels }: { spent: (number | null)[]; plan: number[]; labels: string[] }) {
+  const n = plan.length;
+  const vals = [...plan, ...spent.filter((v): v is number => v !== null)];
+  const ticks = niceTicks(Math.max(1, ...vals.map((v) => Math.max(0, v))));
+  const max = ticks[ticks.length - 1];
+  const x = (i: number) => AXIS_L + (i / Math.max(1, n - 1)) * (W - AXIS_L - 6);
+  const y = (v: number) => (H - PAD_B) - (Math.max(0, v) / max) * (H - PAD_B - 12);
+  // 把實線切成「沒超過／超過」兩種段，交叉點用內插切開
+  const segs: { over: boolean; pts: [number, number][] }[] = [];
+  const push = (over: boolean, p: [number, number]) => {
+    const last = segs[segs.length - 1];
+    if (last && last.over === over) last.pts.push(p);
+    else segs.push({ over, pts: last ? [last.pts[last.pts.length - 1], p] : [p] });
+  };
+  for (let i = 0; i < n; i++) {
+    const s = spent[i];
+    if (s === null || s === undefined) break;
+    const over = s > plan[i];
+    if (i > 0) {
+      const s0 = spent[i - 1] as number, p0 = plan[i - 1];
+      const d0 = s0 - p0, d1 = s - plan[i];
+      if ((d0 > 0) !== (d1 > 0) && d0 !== d1) {
+        const t = d0 / (d0 - d1);
+        const xi = i - 1 + t;
+        const vi = s0 + (s - s0) * t;
+        push(d0 > 0, [AXIS_L + (xi / Math.max(1, n - 1)) * (W - AXIS_L - 6), y(vi)]);
+        segs.push({ over, pts: [[AXIS_L + (xi / Math.max(1, n - 1)) * (W - AXIS_L - 6), y(vi)]] });
+      }
+    }
+    push(over, [x(i), y(s)]);
+  }
+  return (
+    <>
+      <svg viewBox={`0 0 ${W} ${H}`} class="chart" aria-hidden="true">
+        <Grid ticks={ticks} y={y} />
+        <polyline fill="none" style={{ stroke: 'var(--muted)' }} stroke-width="1.5" stroke-dasharray="4 3" points={plan.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
+        {segs.map((g, k) => (
+          <polyline key={k} fill="none" style={{ stroke: g.over ? 'var(--expense)' : 'var(--income)' }} stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points={g.pts.map((p) => p.join(',')).join(' ')} />
+        ))}
+        {axisIdx(n).map((i) => (
+          <text key={i} x={x(i)} y={H - 4} font-size="10" text-anchor="middle" style={{ fill: 'var(--muted)' }}>{labels[i]}</text>
+        ))}
+      </svg>
+      <div class="chart-legend">
+        <span><i style={{ background: 'var(--income)' }} />累積支出</span>
+        <span><i style={{ background: 'var(--expense)' }} />超過的部分</span>
+        <span><i class="dash" />照額度應花到</span>
+      </div>
+    </>
+  );
+}
+
+/**
+ * 每日支出：每天一根長條；上方小橫線＝那天的今日額度起點。沒超過綠、超過紅。
+ * quota 為 null 的日子（還沒到）不畫橫線；額度是負數時橫線畫在 0。
+ */
+export function QuotaBarChart({ values, quota, labels }: { values: number[]; quota: (number | null)[]; labels: string[] }) {
+  const n = values.length;
+  const ticks = niceTicks(Math.max(1, ...values, ...quota.map((q) => q ?? 0)));
+  const max = ticks[ticks.length - 1];
+  const bw = (W - AXIS_L - 6) / Math.max(1, n);
+  const y = (v: number) => (H - PAD_B) - (Math.max(0, v) / max) * (H - PAD_B - 12);
+  return (
+    <>
+      <svg viewBox={`0 0 ${W} ${H}`} class="chart" aria-hidden="true">
+        <Grid ticks={ticks} y={y} />
+        {values.map((v, i) => {
+          const q = quota[i];
+          const over = q !== null && q !== undefined && v > q;
+          return (
+            <g key={i}>
+              {v > 0 && <rect x={AXIS_L + i * bw + 1} y={y(v)} width={Math.max(1, bw - 2)} height={H - PAD_B - y(v)} rx="1.5" style={{ fill: over ? 'var(--expense)' : 'var(--income)' }} />}
+              {q !== null && q !== undefined && <line x1={AXIS_L + i * bw} x2={AXIS_L + (i + 1) * bw} y1={y(q)} y2={y(q)} stroke-width="1.6" style={{ stroke: 'var(--text)' }} />}
+            </g>
+          );
+        })}
+        {axisIdx(n).map((i) => (
+          <text key={i} x={AXIS_L + (i + 0.5) * bw} y={H - 4} font-size="10" text-anchor="middle" style={{ fill: 'var(--muted)' }}>{labels[i]}</text>
+        ))}
+      </svg>
+      <div class="chart-legend">
+        <span><i style={{ background: 'var(--income)' }} />沒超過</span>
+        <span><i style={{ background: 'var(--expense)' }} />超過</span>
+        <span><i style={{ background: 'var(--text)', height: '2px' }} />當天今日額度</span>
+      </div>
+    </>
+  );
+}

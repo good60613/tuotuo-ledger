@@ -1,7 +1,7 @@
 import { useLayoutEffect, useEffect, useRef, useState } from 'preact/hooks';
 import { PageLayout } from '../components/PageLayout';
-import { useAppState, setState, openOverlay, showToast, jumpPage, TODO_PAGE, pageIndex, getState, updateData, quotaAnchor } from '../store';
-import { allBalances, spendableTotal, totals, periodKey, dayKey, pendingBudgetByAccount, pendingBudgetTotal, pendingOwedTotal, dailyAllowance, todayQuota } from '../data/calc';
+import { useAppState, setState, openOverlay, showToast, jumpPage, TODO_PAGE, pageIndex, getState, updateData } from '../store';
+import { touchesAccount, allBalances, spendableTotal, totals, periodKey, dayKey, pendingBudgetByAccount, pendingBudgetTotal, pendingOwedTotal, dailyAllowance, todayQuota } from '../data/calc';
 import { dailyAvgOn } from '../features';
 import { overdueCount } from '../data/budget';
 import { bankAccounts, accountName } from '../selectors';
@@ -25,9 +25,20 @@ import { CloudBar } from '../components/CloudBar';
 import { openRing, ringOpen, type Ring } from '../gestures/ring';
 import type { Transaction } from '../data/types';
 
-/** 最近紀錄：依發生時間由新到舊 */
-const recentTxs = (txs: Transaction[], n: number) =>
-  [...txs].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt) || b.createdAt.localeCompare(a.createdAt)).slice(0, n);
+/**
+ * 最近紀錄：依發生時間由新到舊。
+ * 4.1：還沒到日子的（例如下個月才扣款的預算）排在今天的紀錄後面、昨天的前面，不擠在最上面。
+ */
+export function recentTxs(txs: Transaction[], n: number, now: Date = new Date()): Transaction[] {
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const today0 = tomorrow - 86400000;
+  // 未來的放在「今天 0 點前一點點」的位置；同樣是未來的，近的在前
+  const key = (t: Transaction) => {
+    const x = Date.parse(t.occurredAt);
+    return x >= tomorrow ? today0 - 1 - (x - tomorrow) / 1e6 : x;
+  };
+  return [...txs].sort((a, b) => key(b) - key(a) || b.createdAt.localeCompare(a.createdAt)).slice(0, n);
+}
 
 export function HomePage() {
   const s = useAppState();
@@ -135,7 +146,8 @@ export function HomePage() {
     return () => ro.disconnect();
   }, [banks.length, scrollable]);
   // 2.5：框內可以上下滑，最多 recentMax 筆；框的高度固定是 recentN 筆（拿起時放置區佔小語列的位置，高度不變）
-  const recent = recentTxs(d.transactions, HOME.recentMax);
+  // 4.1 長按（拿起）帳戶卡時，下方改成只看這個帳戶的最近紀錄
+  const recent = recentTxs(lifted && !liftBall ? d.transactions.filter((x) => touchesAccount(x, lifted.id)) : d.transactions, HOME.recentMax, now);
   const listRef = useRef<HTMLDivElement>(null);
   // 回到首頁時捲回最上面（新記的那筆在最上面）
   useEffect(() => {
@@ -287,7 +299,13 @@ export function HomePage() {
   })();
 
   // 點一下卡片：進明細頁並切到該帳戶
-  const onTap = (acc: Account) => {
+  const onTap = (acc: Account, target?: EventTarget | null) => {
+    // 4.1 點卡片上的「預」標：直接到待辦的預算分頁
+    if (target instanceof Element && target.closest('.card-budget')) {
+      setState({ todoTab: 'budget' });
+      jumpPage(TODO_PAGE);
+      return;
+    }
     setState({ detail: { accountId: acc.id, categoryId: null, day: null, period: null } });
     jumpPage(pageIndex('明細'));
   };
@@ -446,9 +464,9 @@ export function HomePage() {
   });
 
   const spendable = spendableTotal(d);
-  // 小＝即時的平均／日；大＝今日額度（4.0：當天第一次開 App 定起點，之後支出扣、收入加）
+  // 小＝即時的平均／日；大＝今日額度（4.1：每天 0 點的 $/日 為起點，之後支出扣、收入加）
   const avg = dailyAvgOn(d.settings) ? dailyAllowance(spendable, now, d.settings.settleDay) : null;
-  const quota = avg === null ? null : todayQuota(d, quotaAnchor(), now);
+  const quota = avg === null ? null : todayQuota(d, now);
   const sumVars = {
     '--sum-avg': `${HOME.sum.avgPx}px`,
     '--amt-budget': `${HOME.amount.budgetPx}px`,
@@ -460,12 +478,18 @@ export function HomePage() {
     '--sum-row': `${HOME.sum.rowPx}px`,
   } as Record<string, string>;
   // 本月、今日：支出（紅）與收入（綠）；數字都用上面已算好的 m、t
-  const pair = (x: { expense: number; income: number }) => (
-    <div class="sum-vals">
-      <span class="expense">-{money(x.expense)}</span>
-      <span class="income">+{money(x.income)}</span>
-    </div>
-  );
+  // 4.1 沒有收支：只顯示淡淡的 $0，不帶正負號
+  const pair = (x: { expense: number; income: number }) =>
+    x.expense === 0 && x.income === 0 ? (
+      <div class="sum-vals">
+        <span class="sum-zero">{money(0)}</span>
+      </div>
+    ) : (
+      <div class="sum-vals">
+        <span class="expense">-{money(x.expense)}</span>
+        <span class="income">+{money(x.income)}</span>
+      </div>
+    );
 
   return (
     <PageLayout

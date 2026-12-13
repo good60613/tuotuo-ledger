@@ -3,10 +3,10 @@
 // - 已支付：當天新增一筆真正的支出（金額可改成實際付款金額；2.3 起帳戶也可以改），帳戶扣款、算當月支出，預算改成已付。
 //   只有「未付」的預算能付款，所以同一筆預算不會扣兩次。
 // - 退回未付：刪掉付款時新增的那筆支出（錢加回帳戶），預算回到未付。
-// - 逾期：預算日期所在的結算期已經結束還沒付，保留並提醒，不自動延期。
+// - 逾期（4.1 PK 定案）：過了預算那一天還沒付，保留並提醒（待辦標紅），不自動延期。
 // - 只能掛在一般帳戶。
 import type { AppData, Transaction } from './types';
-import { isPendingBudget, kindLookup, periodKey } from './calc';
+import { isPendingBudget, kindLookup, periodKey, dayKey } from './calc';
 
 export class BudgetError extends Error {}
 
@@ -121,9 +121,10 @@ export function normalizeBudgets<T extends Pick<AppData, 'transactions'>>(data: 
   return changed ? { ...data, transactions: next } : data;
 }
 
-/** 逾期：預算日期所在的結算期已經結束還沒付 */
+/** 逾期（4.1）：過了預算那一天還沒付（當天還不算）。settleDay 保留參數只為了相容舊呼叫 */
 export function isOverdueBudget(t: Transaction, settleDay: number, now: Date = new Date()): boolean {
-  return isPendingBudget(t) && periodKey(t.occurredAt, settleDay) < periodKey(now, settleDay);
+  void settleDay;
+  return isPendingBudget(t) && dayKey(t.occurredAt) < dayKey(now);
 }
 
 export function pendingBudgets(data: AppData): Transaction[] {
