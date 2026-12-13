@@ -1,6 +1,8 @@
 // 統計頁的圖表，全部用 SVG 自己畫（不需外部套件，離線可用）。
 import type { Totals } from '../data/calc';
 import { DONUT } from '../config';
+import { useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 
 export const PALETTE = ['var(--pal-1)', 'var(--pal-2)', 'var(--pal-3)', 'var(--pal-4)', 'var(--pal-5)', 'var(--pal-6)'];
 
@@ -154,8 +156,45 @@ export function niceTicks(max: number, count = 4): number[] {
   return out;
 }
 
-/** 刻度文字：一律整數；剛好整萬才寫「N萬」 */
-const tickText = (v: number) => (v >= 10000 && v % 10000 === 0 ? `${v / 10000}萬` : v.toLocaleString('en-US'));
+/** 刻度文字：一律整數、千分位（4.1.1：不再混用「萬」） */
+const tickText = (v: number) => v.toLocaleString('en-US');
+
+const moneyText = (v: number) => (v < 0 ? '-$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-US');
+
+/**
+ * 4.1.1 按住左右滑看數字：手指在圖上按住，跳出最近那一點的說明＋一條直線；放開就收。不做縮放，圖一直畫整期。
+ * xs＝每一點在 SVG 裡的 x（跟圖的座標一樣）；tip(i)＝要顯示的文字。左右滑不會換頁（data-no-swipe），上下仍可捲。
+ */
+function Scrub({ xs, tip, children }: { xs: number[]; tip: (i: number) => ComponentChildren; children: ComponentChildren }) {
+  const [i, setI] = useState<number | null>(null);
+  const pick = (e: PointerEvent) => {
+    const el = e.currentTarget as HTMLElement;
+    const r = el.getBoundingClientRect();
+    const vx = ((e.clientX - r.left) / r.width) * W;
+    let best = 0;
+    xs.forEach((x, k) => { if (Math.abs(x - vx) < Math.abs(xs[best] - vx)) best = k; });
+    setI(xs.length ? best : null);
+  };
+  const pct = i === null ? 0 : (xs[i] / W) * 100;
+  return (
+    <div
+      class="chart-scrub"
+      data-no-swipe
+      onPointerDown={(e) => { try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* 抓不到就算了 */ } pick(e); }}
+      onPointerMove={(e) => { if (i !== null) pick(e); }}
+      onPointerUp={() => setI(null)}
+      onPointerCancel={() => setI(null)}
+    >
+      {children}
+      {i !== null && (
+        <>
+          <div class="scrub-line" style={{ left: `${pct}%` }} />
+          <div class="scrub-tip" style={{ left: `clamp(0%, calc(${pct}% - 70px), calc(100% - 140px))` }}>{tip(i)}</div>
+        </>
+      )}
+    </div>
+  );
+}
 
 function Grid({ ticks, y }: { ticks: number[]; y: (v: number) => number }) {
   return (
@@ -173,7 +212,7 @@ function Grid({ ticks, y }: { ticks: number[]; y: (v: number) => number }) {
 /**
  * 花費進度：實線＝累積支出（到今天），虛線＝照今日額度應花到的累積；實線超過虛線的那段變紅。
  */
-export function SpendProgressChart({ spent, plan, labels }: { spent: (number | null)[]; plan: number[]; labels: string[] }) {
+export function SpendProgressChart({ spent, plan, labels, tips }: { spent: (number | null)[]; plan: number[]; labels: string[]; /** 按住時顯示的日期（例如 12/8） */ tips: string[] }) {
   const n = plan.length;
   const vals = [...plan, ...spent.filter((v): v is number => v !== null)];
   const ticks = niceTicks(Math.max(1, ...vals.map((v) => Math.max(0, v))));
@@ -206,6 +245,16 @@ export function SpendProgressChart({ spent, plan, labels }: { spent: (number | n
   }
   return (
     <>
+      <Scrub
+        xs={plan.map((_, i) => x(i))}
+        tip={(i) => (
+          <>
+            <b>{tips[i]}</b>
+            <span>累積支出 {spent[i] === null || spent[i] === undefined ? '還沒到' : moneyText(spent[i] as number)}</span>
+            <span>應花到 {moneyText(plan[i])}</span>
+          </>
+        )}
+      >
       <svg viewBox={`0 0 ${W} ${H}`} class="chart" aria-hidden="true">
         <Grid ticks={ticks} y={y} />
         <polyline fill="none" style={{ stroke: 'var(--muted)' }} stroke-width="1.5" stroke-dasharray="4 3" points={plan.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
@@ -216,6 +265,7 @@ export function SpendProgressChart({ spent, plan, labels }: { spent: (number | n
           <text key={i} x={x(i)} y={H - 4} font-size="10" text-anchor="middle" style={{ fill: 'var(--muted)' }}>{labels[i]}</text>
         ))}
       </svg>
+      </Scrub>
       <div class="chart-legend">
         <span><i style={{ background: 'var(--income)' }} />累積支出</span>
         <span><i style={{ background: 'var(--expense)' }} />超過的部分</span>
@@ -229,7 +279,7 @@ export function SpendProgressChart({ spent, plan, labels }: { spent: (number | n
  * 每日支出：每天一根長條；上方小橫線＝那天的今日額度起點。沒超過綠、超過紅。
  * quota 為 null 的日子（還沒到）不畫橫線；額度是負數時橫線畫在 0。
  */
-export function QuotaBarChart({ values, quota, labels }: { values: number[]; quota: (number | null)[]; labels: string[] }) {
+export function QuotaBarChart({ values, quota, labels, tips }: { values: number[]; quota: (number | null)[]; labels: string[]; tips: string[] }) {
   const n = values.length;
   const ticks = niceTicks(Math.max(1, ...values, ...quota.map((q) => q ?? 0)));
   const max = ticks[ticks.length - 1];
@@ -237,6 +287,16 @@ export function QuotaBarChart({ values, quota, labels }: { values: number[]; quo
   const y = (v: number) => (H - PAD_B) - (Math.max(0, v) / max) * (H - PAD_B - 12);
   return (
     <>
+      <Scrub
+        xs={values.map((_, i) => AXIS_L + (i + 0.5) * bw)}
+        tip={(i) => (
+          <>
+            <b>{tips[i]}</b>
+            <span>支出 {moneyText(values[i])}</span>
+            <span>額度 {quota[i] === null || quota[i] === undefined ? '還沒到' : moneyText(quota[i] as number)}</span>
+          </>
+        )}
+      >
       <svg viewBox={`0 0 ${W} ${H}`} class="chart" aria-hidden="true">
         <Grid ticks={ticks} y={y} />
         {values.map((v, i) => {
@@ -253,6 +313,7 @@ export function QuotaBarChart({ values, quota, labels }: { values: number[]; quo
           <text key={i} x={AXIS_L + (i + 0.5) * bw} y={H - 4} font-size="10" text-anchor="middle" style={{ fill: 'var(--muted)' }}>{labels[i]}</text>
         ))}
       </svg>
+      </Scrub>
       <div class="chart-legend">
         <span><i style={{ background: 'var(--income)' }} />沒超過</span>
         <span><i style={{ background: 'var(--expense)' }} />超過</span>

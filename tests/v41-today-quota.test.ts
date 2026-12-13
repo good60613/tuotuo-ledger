@@ -62,3 +62,12 @@ describe('今日額度（4.1）', () => {
     expect(todayQuota(d, at(2026, 12, 21, 0))).toBe(100);
   });
 });
+
+describe('4.1.1 統計每日額度', () => {
+  it('發薪日：0 點起點是 0，當天進薪水 → 那天的額度要加回薪水', async () => {
+    const { quotaStarts } = await import('../src/data/calc');
+    const day = at(2026, 12, 5, 9);
+    const d = add(base(0), day, { type: 'income', amount: 31000 });
+    expect(quotaStarts(d, ['2026-12-05'], at(2026, 12, 6))).toEqual([31000]);
+  });
+});

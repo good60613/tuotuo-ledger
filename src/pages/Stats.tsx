@@ -102,6 +102,8 @@ export function StatsPage() {
     : perDay ? scopeDayKeys(scope as Exclude<StatScope, { kind: 'period' }>, labels.length).map((k) => [k])
     : scopeSeries(d, scope as Exclude<StatScope, { kind: 'period' }>, STATS_RANGE.dailyMaxDays).keys.map((k) => periodDays(k, sd));
   const prog = spendBuckets(d, buckets, series.map((x) => x.expense), upto, now);
+  // 4.1.1 按住圖表時顯示的日期：一天＝12/8；一期＝12/5～1/4
+  const tips = buckets.map((b) => (b.length === 1 ? md(b[0]) : `${md(b[0])}～${md(b[b.length - 1])}`));
 
   const jump = (p: { categoryId?: string; day?: string }) => {
     // 年、自訂跳到明細時，明細一次只看一期：帶範圍最後一期（不超過本期）
@@ -223,7 +225,7 @@ export function StatsPage() {
         <div class="panel-head">
           <h3>花費進度</h3>
         </div>
-        <SpendProgressChart spent={prog.spent} plan={prog.plan} labels={labels} />
+        <SpendProgressChart spent={prog.spent} plan={prog.plan} labels={labels} tips={tips} />
       </section>
 
       {/* 4.1 每日支出：長條＋上方小橫線＝那天的今日額度，沒超過綠、超過紅 */}
@@ -231,7 +233,7 @@ export function StatsPage() {
         <div class="panel-head">
           <h3>{perDay ? '每日' : '每期'}支出</h3>
         </div>
-        <QuotaBarChart labels={labels} values={series.map((x, i) => (i < upto ? x.expense : 0))} quota={prog.quota} />
+        <QuotaBarChart labels={labels} values={series.map((x, i) => (i < upto ? x.expense : 0))} quota={prog.quota} tips={tips} />
       </section>
     </PageLayout>
   );
