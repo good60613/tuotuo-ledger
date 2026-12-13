@@ -31,12 +31,12 @@ describe('今日額度（4.1）', () => {
     expect(todayQuota(base(), now)).toBe(expected);
   });
 
-  it('PK 的例子：起點 500，花 600 → −100；再收 50 → −50', () => {
+  it('PK 的例子：起點 500，花 600 → −100；4.2 再收 160（剩 16 天）只加 10 → −90', () => {
     const now = at(2026, 12, 20);
     const d = base(8000);
     const spent = add(d, now, { amount: 600 });
     expect(todayQuota(spent, now)).toBe(-100);
-    expect(todayQuota(add(spent, now, { type: 'income', amount: 50 }), now)).toBe(-50);
+    expect(todayQuota(add(spent, now, { type: 'income', amount: 160 }), now)).toBe(-90);
   });
 
   it('0 點後、第一次開 App 前在別處記的也要扣（不是開 App 才定起點）', () => {
@@ -63,11 +63,19 @@ describe('今日額度（4.1）', () => {
   });
 });
 
-describe('4.1.1 統計每日額度', () => {
-  it('發薪日：0 點起點是 0，當天進薪水 → 那天的額度要加回薪水', async () => {
+describe('4.2 收入攤平（發薪日）', () => {
+  // 結算日 5 號：12/5 是新一期第一天，到 1/4 共 31 天（含當天）
+  it('發薪日：0 點起點 0，進薪水 31,000 → 當天只加 1,000；隔天起點＝剩下的錢 ÷ 30 天', async () => {
     const { quotaStarts } = await import('../src/data/calc');
-    const day = at(2026, 12, 5, 9);
-    const d = add(base(0), day, { type: 'income', amount: 31000 });
-    expect(quotaStarts(d, ['2026-12-05'], at(2026, 12, 6))).toEqual([31000]);
+    const payday = at(2026, 12, 5, 9);
+    const d = add(base(0), payday, { type: 'income', amount: 31000 });
+    expect(todayQuota(d, at(2026, 12, 5, 12))).toBe(1000);
+    expect(quotaStarts(d, ['2026-12-05', '2026-12-06'], at(2026, 12, 6, 12))).toEqual([1000, 1033]); // 31000 ÷ 30
+  });
+
+  it('發薪日當天也花錢：支出整筆扣', () => {
+    const payday = at(2026, 12, 5, 9);
+    const d = add(add(base(0), payday, { type: 'income', amount: 31000 }), at(2026, 12, 5, 10), { amount: 1200 });
+    expect(todayQuota(d, at(2026, 12, 5, 12))).toBe(-200);
   });
 });

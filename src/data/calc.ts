@@ -441,7 +441,7 @@ export function quotaStart(data: AppData, day: Date): number {
 
 /**
  * 4.1 統計用：每一天「可以花的額度」＝那天 0 點的 $/日 ＋ 那天 0 點後記進來的收入。
- * （4.1.1：發薪日 0 點時錢還沒進來、起點可能是 0 或負的，要把當天收入加回去，才跟今日額度「收入往上加」一致。）
+ * 4.2 攤平：那天的收入不整筆加，只加「收入 ÷ 那天的剩餘天數（含當天）」，其餘留給之後每天的起點（隔天 $/日 會跟著變高）。
  * 今天以後的日子（還沒到）給 null。dayKeys 是 'YYYY-MM-DD'。
  */
 export function quotaStarts(data: AppData, dayKeys: string[], now: Date = new Date()): (number | null)[] {
@@ -450,7 +450,7 @@ export function quotaStarts(data: AppData, dayKeys: string[], now: Date = new Da
     if (k > today) return null;
     const [y, m, d] = k.split('-').map(Number);
     const day = new Date(y, m - 1, d);
-    return quotaStart(data, day) + incomeAddedSince(data, day);
+    return quotaStart(data, day) + spreadIncome(data, day);
   });
 }
 
@@ -480,25 +480,26 @@ export function spendBuckets(
 }
 
 /** 某天 0 點之後才記進來、日期是那天的「收入－支出」（跟首頁「今日」同一套算法） */
-function incomeAddedSince(data: AppData, day: Date): number {
+/** 某天 0 點之後才記進來、日期是那天的收入與支出（跟首頁「今日」同一套算法） */
+function addedSince(data: AppData, day: Date): Totals {
   const start = startOfDay(day);
   const fresh = { ...data, transactions: data.transactions.filter((t) => Date.parse(t.createdAt) > start.getTime()) };
-  return totals(fresh, { day: dayKey(start) }).income;
+  return totals(fresh, { day: dayKey(start) });
 }
 
-function netAddedSince(data: AppData, day: Date): number {
-  const start = startOfDay(day);
-  const fresh = { ...data, transactions: data.transactions.filter((t) => Date.parse(t.createdAt) > start.getTime()) };
-  const t = totals(fresh, { day: dayKey(start) });
-  return t.income - t.expense;
+/** 4.2 攤平：那天記進來的收入只算「÷ 剩餘天數（含當天）」那一份，四捨五入 */
+function spreadIncome(data: AppData, day: Date): number {
+  return Math.round(addedSince(data, day).income / daysToSettle(startOfDay(day), data.settings.settleDay));
 }
 
 /**
- * 4.1 今日額度（規格書第 5 版 1-6）：每天 0 點的「$/日」為起點；當天支出往下扣、收入往上加，可為負數；隔天 0 點再同步。
- * 例：起點 500，花 600 → −100。0 點前就先記好、日期是今天的那筆已含在起點裡，不重複扣。
+ * 4.2 今日額度（攤平）：每天 0 點的「$/日」為起點；當天支出整筆往下扣（可為負數）；
+ * 收入不整筆加，只加「收入 ÷ 剩餘天數（含今天）」，剩下的讓之後每天的起點一起變高（隔天 0 點的 $/日 自然算進去）。
+ * 例：起點 500、剩 10 天，進帳 3,000 → 今天 500＋300＝800；花 600 → 200。
+ * 0 點前就先記好、日期是今天的那筆已含在起點裡，不重複算。
  */
 export function todayQuota(data: AppData, now: Date = new Date()): number {
-  return quotaStart(data, now) + netAddedSince(data, now);
+  return quotaStart(data, now) + spreadIncome(data, now) - addedSince(data, now).expense;
 }
 
 /** 某一期的每一天（dayKey 陣列），日曆、曲線用 */
