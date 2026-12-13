@@ -1,4 +1,3 @@
-import { Icon } from '../components/Icon';
 // 明細頁（右一）：時間軸列出每一筆。2.2：頂部浮動小條、底部篩選膠囊列（帳戶｜日期｜分類｜類型｜🔍）
 import { useState } from 'preact/hooks';
 import { useAppState, setState, getState, updateData, showToast, pageIndex } from '../store';
@@ -15,6 +14,7 @@ import { TxList } from '../components/TxList';
 import { BottomBar } from '../components/BottomBar';
 import { CollapseHead } from '../components/CollapseHead';
 import { FilterBar } from '../components/FilterBar';
+import { PageLayout, Fab } from '../components/PageLayout';
 import { matchSearch, matchType } from '../detailFilter';
 import { openTx, quickEntry, askDeleteTxs } from '../actions';
 import { openRing } from '../gestures/ring';
@@ -97,8 +97,24 @@ export function DetailPage() {
       };
 
   return (
-    <div class="page-pad detail has-bar">
-      <CollapseHead expense={m.expense} income={m.income} />
+    <PageLayout
+      class="page-pad detail has-bar"
+      head={<CollapseHead expense={m.expense} income={m.income} />}
+      fab={<Fab onClick={() => quickEntry(f.accountId)} label="快速記帳" />}
+      bar={
+        <BottomBar>
+          {multi ? (
+            <div class="multi-bar">
+              <button class="btn secondary" onClick={exitMulti}>取消</button>
+              <span class="muted small">已選 {multi.length} 筆</span>
+              <button class="btn danger" disabled={multi.length === 0} onClick={() => void askDelete(multi)}>刪除（{multi.length} 筆）</button>
+            </div>
+          ) : (
+            <FilterBar f={f} period={period} />
+          )}
+        </BottomBar>
+      }
+    >
       <JumpBack page="明細" />
       <div class="month-sum">
         {s.amountFlash?.page === '明細' && s.overlays.length === 0 && <AmountFlash key={s.amountFlash.id} flash={s.amountFlash} />}
@@ -115,20 +131,6 @@ export function DetailPage() {
       <Balls data={d} />
 
       <TxList data={d} txs={txs} onTap={multi ? (t) => toggle(t.id) : openTx} selected={multi ? new Set(multi) : undefined} drag={drag} prevBal={prevBalanceOn(d.settings) ? prevBalances(d) : null} empty={q ? '找不到符合的紀錄' : '這個條件下沒有紀錄'} />
-
-      <button class="fab" onClick={() => quickEntry(f.accountId)} aria-label="快速記帳"><Icon name="plus" size={28} /></button>
-
-      <BottomBar>
-        {multi ? (
-          <div class="multi-bar">
-            <button class="btn secondary" onClick={exitMulti}>取消</button>
-            <span class="muted small">已選 {multi.length} 筆</span>
-            <button class="btn danger" disabled={multi.length === 0} onClick={() => void askDelete(multi)}>刪除（{multi.length} 筆）</button>
-          </div>
-        ) : (
-          <FilterBar f={f} period={period} />
-        )}
-      </BottomBar>
-    </div>
+    </PageLayout>
   );
 }

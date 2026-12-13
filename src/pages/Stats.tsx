@@ -5,6 +5,7 @@ import { catBg } from '../components/CatIcon';
 import { useState } from 'preact/hooks';
 import { useAppState, setState, jumpPage, pageIndex } from '../store';
 import { BottomBar } from '../components/BottomBar';
+import { PageLayout } from '../components/PageLayout';
 import { CollapseHead } from '../components/CollapseHead';
 import { Sheet } from '../components/Sheet';
 import {
@@ -122,8 +123,31 @@ export function StatsPage() {
   }
 
   return (
-    <div class="page-pad stats has-bar">
-      <CollapseHead expense={m.expense} income={m.income} label={sumLabel} />
+    <PageLayout
+      class="page-pad stats has-bar"
+      head={<CollapseHead expense={m.expense} income={m.income} label={sumLabel} />}
+      bar={
+        <BottomBar class="stats-bar">
+          <button class={`pill-btn small${mode === 'year' ? ' on' : ''}`} onClick={() => (mode === 'year' ? toMonth() : setState({ statsMode: 'year', statsYear: Number(month.slice(0, 4)) === curYear ? null : Number(month.slice(0, 4)) }))}>年</button>
+          <div class="period-switch">
+            <button class="arrow" disabled={!prev} onClick={() => prev?.()} aria-label="上一個"><Icon name="chevron-left" size={18} /></button>
+            {/* 點中間：回到本期的月檢視 */}
+            <button class="label" onClick={toMonth}>{mid}</button>
+            <button class="arrow" disabled={!next} onClick={() => next?.()} aria-label="下一個"><Icon name="chevron-right" size={18} /></button>
+          </div>
+          <button class={`pill-btn small${mode === 'custom' ? ' on' : ''}`} onClick={() => setPickCustom(true)}>自訂</button>
+        </BottomBar>
+      }
+      after={
+        pickCustom && (
+          <CustomRangeSheet
+            initial={s.statsCustom ?? { from: periodDays(current, sd)[0], to: dayKey(now) }}
+            onApply={(r) => setState({ statsMode: 'custom', statsCustom: r })}
+            onClose={() => setPickCustom(false)}
+          />
+        )
+      }
+    >
       <div class="stats-head">
         <span class="page-title">
           {title}
@@ -194,26 +218,7 @@ export function StatsPage() {
         </div>
         <BarChart labels={labels} values={series.map((x) => x[barShow])} color={barShow === 'expense' ? 'var(--expense)' : 'var(--income)'} />
       </section>
-
-      <BottomBar class="stats-bar">
-        <button class={`pill-btn small${mode === 'year' ? ' on' : ''}`} onClick={() => (mode === 'year' ? toMonth() : setState({ statsMode: 'year', statsYear: Number(month.slice(0, 4)) === curYear ? null : Number(month.slice(0, 4)) }))}>年</button>
-        <div class="period-switch">
-          <button class="arrow" disabled={!prev} onClick={() => prev?.()} aria-label="上一個"><Icon name="chevron-left" size={18} /></button>
-          {/* 點中間：回到本期的月檢視 */}
-          <button class="label" onClick={toMonth}>{mid}</button>
-          <button class="arrow" disabled={!next} onClick={() => next?.()} aria-label="下一個"><Icon name="chevron-right" size={18} /></button>
-        </div>
-        <button class={`pill-btn small${mode === 'custom' ? ' on' : ''}`} onClick={() => setPickCustom(true)}>自訂</button>
-      </BottomBar>
-
-      {pickCustom && (
-        <CustomRangeSheet
-          initial={s.statsCustom ?? { from: periodDays(current, sd)[0], to: dayKey(now) }}
-          onApply={(r) => setState({ statsMode: 'custom', statsCustom: r })}
-          onClose={() => setPickCustom(false)}
-        />
-      )}
-    </div>
+    </PageLayout>
   );
 }
 

@@ -7,6 +7,7 @@ import { allBalances } from '../data/calc';
 import { addTransaction, reorder, savingGoals, upsertAccount, uid, OpError, ballDropTarget, type TxInput } from '../data/ops';
 import type { Account } from '../data/types';
 import { accountName } from '../selectors';
+import { scopeAllows, scopeAccountIds, scopeFootnote } from '../accountScope';
 import { GESTURE } from '../config';
 import { vibrate } from '../gestures/haptics';
 import { SubFrame } from '../components/SubFrame';
@@ -150,7 +151,8 @@ function SavingEntry({ goals, preset, onClose }: { goals: Account[]; preset: str
   const d = s.data;
   const [kind, setKind] = useState<EntryKind>('in');
   const [gid, setGid] = useState<string>(preset ?? ballDropTarget(d, 'saving')?.id ?? goals[0].id);
-  const lastUsed = d.accounts.find((a) => a.id === d.settings.lastUsedAccountId && a.kind !== 'saving');
+  // 4.0 主／子規則：儲蓄子畫面只列一般帳戶＋其他儲蓄目標
+  const lastUsed = d.accounts.find((a) => a.id === d.settings.lastUsedAccountId && a.kind !== 'saving' && scopeAllows(d, 'saving', a.id));
   const [other, setOther] = useState<string | null>(lastUsed?.id ?? d.accounts.find((a) => a.kind === 'bank')?.id ?? null);
   const [pickOther, setPickOther] = useState(false);
   const [note, setNote] = useState('');
@@ -201,6 +203,8 @@ function SavingEntry({ goals, preset, onClose }: { goals: Account[]; preset: str
           title={kind === 'in' ? '從哪個帳戶存入' : '取出轉到哪個帳戶'}
           value={other}
           exclude={gid}
+          only={scopeAccountIds(d, 'saving')}
+          footnote={scopeFootnote('saving')}
           onPick={setOther}
           onClose={() => setPickOther(false)}
         />

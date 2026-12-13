@@ -3,6 +3,7 @@
 import { useState } from 'preact/hooks';
 import { useAppState, setState, type TodoTab } from '../store';
 import { BottomBar } from '../components/BottomBar';
+import { PageLayout } from '../components/PageLayout';
 import { JumpBack } from '../components/JumpBack';
 import { ReimburseTab } from './Reimburse';
 import { BudgetTab } from './BudgetTab';
@@ -34,23 +35,27 @@ export function TodoPage() {
   // 子分頁多選且有選取時，底部切換列讓位給批次操作列
   const [barOn, setBarOn] = useState(false);
   return (
-    <div class="page-pad todo">
+    <PageLayout
+      class="page-pad todo"
+      bar={
+        !barOn && (
+          <BottomBar class="todo-tabs">
+            {tabs.map((t) => (
+              <button key={t.key} class={cur === t.key ? `on ${t.key}` : ''} onClick={() => setState({ todoTab: t.key })}>
+                {t.label}
+                {t.count > 0 && <span class="todo-count">{t.count}</span>}
+              </button>
+            ))}
+          </BottomBar>
+        )
+      }
+    >
       <JumpBack page="待辦" />
       {cur === 'reimb' && <ReimburseTab key="reimb" kind="reimb" onBar={setBarOn} />}
       {cur === 'advance' && <ReimburseTab key="advance" kind="advance" onBar={setBarOn} />}
       {cur === 'owed' && <OwedTab onBar={setBarOn} />}
       {cur === 'budget' && <BudgetTab onBar={setBarOn} />}
       {cur === 'recurring' && <RecurringPanel />}
-      {!barOn && (
-        <BottomBar class="todo-tabs">
-          {tabs.map((t) => (
-            <button key={t.key} class={cur === t.key ? `on ${t.key}` : ''} onClick={() => setState({ todoTab: t.key })}>
-              {t.label}
-              {t.count > 0 && <span class="todo-count">{t.count}</span>}
-            </button>
-          ))}
-        </BottomBar>
-      )}
-    </div>
+    </PageLayout>
   );
 }
