@@ -2,7 +2,8 @@
 // 首頁、統計、待辦、明細都套這個殼。殼本身不加任何標籤或樣式：輸出的畫面跟各頁原本手寫的一模一樣，
 // 之後要改「每頁共同的排法」改這裡就好。
 import type { ComponentChildren } from 'preact';
-import { Icon } from './Icon';
+import { useState } from 'preact/hooks';
+import { LottieIcon } from './LottieIcon';
 
 interface Props {
   /** 最外層的 class（例如 "page-pad detail has-bar"、"home"） */
@@ -33,9 +34,11 @@ export function PageLayout(p: Props) {
 
 /** 右下「記一筆」浮動按鈕（明細、小帳戶子畫面共用） */
 export function Fab({ onClick, label = '記一筆', class: cls }: { onClick: () => void; label?: string; class?: string }) {
+  // 4.2 按下去就播 Lottie（＋轉一圈、小點噴出），不等放開，記帳頁照常馬上打開
+  const [play, setPlay] = useState(0);
   return (
-    <button class={cls ? `fab ${cls}` : 'fab'} onClick={onClick} aria-label={label}>
-      <Icon name="plus" size={28} />
+    <button class={cls ? `fab ${cls}` : 'fab'} onPointerDown={() => setPlay((n) => n + 1)} onClick={onClick} aria-label={label}>
+      <LottieIcon name="fab-add" icon="plus" size={28} play={play} />
     </button>
   );
 }

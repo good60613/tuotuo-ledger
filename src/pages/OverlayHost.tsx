@@ -1,7 +1,7 @@
-import { useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { useAppState, closeOverlay, getState, type Overlay } from '../store';
-import { useGhostOut } from '../motion';
+import { useGhostOut, applyEntryOrigin } from '../motion';
 import { EntryPage } from './Entry';
 import { SubPage } from './Sub';
 
@@ -30,6 +30,8 @@ export function OverlayHost() {
 function OverlayShell({ depth, sub, quiet, children }: { depth: number; sub: boolean; quiet: boolean; children: ComponentChildren }) {
   const ref = useRef<HTMLDivElement>(null);
   useGhostOut(ref, sub ? 'sub' : 'entry', () => getState().overlays.length < depth);
+  // 記一筆：從點到的按鈕位置展開（找不到＝右下角）；離場殘影複製到同一個起點，收回時反向
+  useLayoutEffect(() => { if (!sub) applyEntryOrigin(ref.current); }, []);
   // ov-stacked：疊在另一個疊層上面時，底下沒東西可透，進場不淡入（只位移）
   const cls = `overlay ${sub ? 'ov-sub' : 'ov-entry'}${depth > 1 ? ' ov-stacked' : ''}${quiet ? ' ov-quiet' : ''}`;
   return (

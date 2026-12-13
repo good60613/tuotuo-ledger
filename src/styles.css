@@ -48,9 +48,9 @@ button { font: inherit; color: inherit; }
 /* ---------- 換頁 ---------- */
 .pager { flex: 1; overflow: hidden; position: relative; touch-action: pan-y; transition: scale var(--mo-push-ms) var(--mo-push-ease), filter var(--mo-push-ms) var(--mo-push-ease); }
 .track { display: flex; height: 100%; width: 100%; will-change: transform; }
-.page { flex: 0 0 100%; width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; transition: scale var(--mo-page-ms) var(--mo-page-ease), opacity var(--mo-page-ms) var(--mo-page-ease); }
+.page { flex: 0 0 100%; width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; transition: scale var(--mo-page-ms) var(--mo-flow-ease, var(--mo-page-ease)), opacity var(--mo-page-ms) var(--mo-flow-ease, var(--mo-page-ease)); }
 /* B2 輕微視差：沒在看的頁面略小略淡（只用獨立的 scale／opacity，不碰 transform，因為換頁用 transform 位移） */
-.page[aria-hidden="true"] { scale: .95; opacity: .6; }
+.page[aria-hidden="true"] { scale: var(--mo-page-scale, .97); opacity: var(--mo-page-fade, .6); } /* 4.2 流動感：新頁面從略小略淡柔順回到原位（只動 scale／opacity，數值在 motion.ts） */
 .page-pad { padding: 16px; padding-bottom: 96px; }
 .page-title { font-size: 20px; margin: 4px 0 12px; }
 /* 3.6 從別頁點進來時的「‹ 回○○」 */
@@ -169,7 +169,7 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 /* ---------- 疊層、提示 ---------- */
 /* B2：子視窗（.ov-sub）從右側滑入、記帳類（.ov-entry）由下往上；退場由離場殘影（.ghost-out，見檔尾「動畫系統」）播 */
 .overlay { position: absolute; inset: 0; padding-top: var(--sat); background: var(--bg); z-index: 50; display: flex; flex-direction: column; animation: ov-push var(--mo-push-ms) var(--mo-push-ease); }
-.overlay.ov-entry { animation-name: ov-rise; background: var(--card); }
+.overlay.ov-entry { animation-name: ov-bloom; background: var(--card); } /* 4.2 從按鈕位置展開（transform-origin 由 motion.ts applyEntryOrigin 寫入） */
 @keyframes ov-in { from { transform: translateY(16px); opacity: .4; } }
 .placeholder { padding: 32px 20px; text-align: center; }
 .big-line { font-size: 22px; font-weight: 700; }
@@ -825,15 +825,7 @@ body {
   border: 1px solid var(--gbd);
   box-shadow: var(--gsh), var(--ghi);
 }
-/* 即時背景模糊只在 config GLASS.liveBlur 開啟時才用（html.glass-blur），平常只靠半透明底＋邊框＋高光，效能便宜很多 */
-html.glass-blur .glass {
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-}
-html.glass-blur .glass-nav {
-  -webkit-backdrop-filter: blur(var(--glass-nav-blur)) saturate(var(--glass-nav-sat));
-  backdrop-filter: blur(var(--glass-nav-blur)) saturate(var(--glass-nav-sat));
-}
+/* 4.2：即時背景模糊不再套在 .glass 上（卡片一律不模糊）；只有 4 處，見檔尾「4.2 通透圓潤」 */
 /* 關閉毛玻璃：改實心（solid 底＋line 邊），外觀一致 */
 :where(html.no-glass) .glass {
   background: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 3px var(--shadow-xs);
@@ -1177,6 +1169,9 @@ html:not(.no-glass) .collapse-bar.glass { background: color-mix(in srgb, var(--c
   --mo-dialog-out-ms: 150ms; --mo-dialog-out-ease: cubic-bezier(.4, 0, 1, 1);
   --mo-backdrop-ms: 200ms; --mo-press-ms: 90ms; --mo-press-ease: ease-out;
   --mo-shift: 28px; --mo-dialog-scale: .94;
+  --mo-flow-ease: cubic-bezier(.3, 1.2, .5, 1); --mo-page-scale: .97; --mo-page-fade: .6;
+  --mo-entry-scale: .85; --mo-entry-r: 28px; --mo-entry-dy: 0px;
+  --bar-op: 72%; --card-op: 90%; --card-r: 22px; --card-sh: 0 10px 32px rgba(20, 40, 60, .1); --edge-fade: 16px;
 }
 /* 系統「減少動態效果」：全部降到 1ms、不位移（!important 才蓋得過 JS 寫在 :root 上的行內值） */
 @media (prefers-reduced-motion: reduce) {
@@ -1185,12 +1180,16 @@ html:not(.no-glass) .collapse-bar.glass { background: color-mix(in srgb, var(--c
     --mo-sheet-in-ms: 1ms !important; --mo-sheet-out-ms: 1ms !important;
     --mo-dialog-in-ms: 1ms !important; --mo-dialog-out-ms: 1ms !important;
     --mo-backdrop-ms: 1ms !important; --mo-press-ms: 1ms !important; --mo-shift: 0px !important;
+    --mo-page-scale: 1 !important; --mo-page-fade: 1 !important; --mo-entry-scale: 1 !important; --mo-entry-r: 0px !important; --mo-entry-dy: 0px !important;
   }
   .ghost-out { display: none !important; }
 }
 
 /* 進場 */
 @keyframes ov-push { from { transform: translateX(var(--mo-shift)); opacity: var(--mo-ov-op, 0); } }
+/* 4.2 記一筆展開／收回：只動 transform／opacity／clip-path（圓角由大變小；--mo-entry-r＝0 時等於不用 clip-path） */
+@keyframes ov-bloom { from { transform: translateY(var(--mo-entry-dy)) scale(var(--mo-entry-scale)); opacity: var(--mo-ov-op, 0); clip-path: inset(0 round var(--mo-entry-r)); } to { transform: none; opacity: 1; clip-path: inset(0 round 0px); } }
+@keyframes ov-bloom-out { from { transform: none; opacity: 1; clip-path: inset(0 round 0px); } to { transform: translateY(var(--mo-entry-dy)) scale(var(--mo-entry-scale)); opacity: 0; clip-path: inset(0 round var(--mo-entry-r)); } }
 @keyframes ov-rise { from { transform: translateY(var(--mo-shift)); opacity: var(--mo-ov-op, 0); } }
 @keyframes bd-in { from { background-color: transparent; } }
 @keyframes sheet-in { from { transform: translateY(calc(var(--mo-shift) * 1.6)); opacity: 0; } }
@@ -1206,7 +1205,7 @@ html:not(.no-glass) .collapse-bar.glass { background: color-mix(in srgb, var(--c
 @keyframes dialog-out { to { transform: scale(var(--mo-dialog-scale)); opacity: 0; } }
 .ghost-out { pointer-events: none !important; }
 .overlay.ghost-out.ov-sub { animation: ov-pop var(--mo-pop-ms) var(--mo-pop-ease) forwards; }
-.overlay.ghost-out.ov-entry { animation: ov-drop var(--mo-pop-ms) var(--mo-pop-ease) forwards; }
+.overlay.ghost-out.ov-entry { animation: ov-bloom-out var(--mo-pop-ms) var(--mo-pop-ease) forwards; }
 .sheet-backdrop.ghost-out { animation: bd-out var(--mo-sheet-out-ms) var(--mo-sheet-out-ease) forwards; }
 .sheet-backdrop.ghost-out .sheet { animation: sheet-out var(--mo-sheet-out-ms) var(--mo-sheet-out-ease) forwards; }
 .dialog-backdrop.ghost-out { animation: bd-out var(--mo-dialog-out-ms) var(--mo-dialog-out-ease) forwards; }
@@ -1291,3 +1290,55 @@ html .collapse-bar.glass.solid { background: var(--card) !important; -webkit-bac
 .scrub-line { position: absolute; top: 4px; bottom: 18px; width: 0; border-left: 1px solid var(--text); opacity: .45; pointer-events: none; }
 .scrub-tip { position: absolute; top: -6px; width: 140px; padding: 5px 8px; border-radius: 10px; background: var(--card); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); font-size: 12px; line-height: 1.35; display: flex; flex-direction: column; pointer-events: none; z-index: 2; font-variant-numeric: tabular-nums; }
 .scrub-tip b { font-size: 12px; }
+
+/* ---------- 4.2 通透圓潤（預設風格；數值在 config GLASS，變數由 main.tsx 寫入） ----------
+   原則：模糊（backdrop-filter）只有 4 處＝底部導覽列、記一筆浮動鈕（含待辦 .todo-fab）、吸頂資訊列、圖表提示泡泡，
+   且只在預設風格＋設定的「毛玻璃」開著時才有（html.glass-blur 由 uiStyle.ts 切換）。其他卡片＝大圓角＋大範圍低透明度陰影＋高不透明底，不模糊。 */
+html[data-style="glass"] :is(.card, .home-sum, .empty, .ball-dot).glass { background: color-mix(in srgb, var(--card) var(--card-op), transparent); border-color: var(--gbd); box-shadow: var(--card-sh); }
+html[data-style="glass"] :is(.card, .home-sum, .panel, .month-sum, .recent-card, .empty.glass) { border-radius: var(--card-r); }
+html[data-style="glass"] :is(.panel, .month-sum, .recent-card) { box-shadow: var(--card-sh); }
+html[data-style="glass"] .ball-dot.glass { box-shadow: 0 6px 18px rgba(20, 40, 60, .1); }
+
+/* 導覽列：不畫框線、不要板子感。底（半透明＋模糊）畫在 ::before，上緣用 mask 漸層淡出；圖示文字在 ::before 之上，不被 mask 影響 */
+html[data-style="glass"] .bottom-nav.glass { background: none; border: 0; box-shadow: none; }
+html[data-style="glass"] .bottom-nav::before {
+  content: ''; position: absolute; inset: -14px -8px -6px; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: color-mix(in srgb, var(--card) var(--bar-op), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 8px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 8px), transparent 100%);
+}
+html[data-style="glass"].no-glass .bottom-nav::before { background: var(--card); }
+
+/* 吸頂資訊列、圖表提示泡泡：高不透明底；FAB：主色半透明＋柔光 */
+html[data-style="glass"] .collapse-bar.glass { box-shadow: 0 8px 24px rgba(20, 40, 60, .1); border-color: transparent; }
+html[data-style="glass"] .scrub-tip { background: color-mix(in srgb, var(--card) 82%, transparent); box-shadow: 0 8px 24px rgba(20, 40, 60, .16); }
+html[data-style="glass"]:not(.no-glass) .fab { background: color-mix(in srgb, var(--accent) 82%, transparent); box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 32%, transparent); }
+
+/* 4 處模糊（半徑 ≤ 20px，數值在 config GLASS）。.solid 的吸頂列維持實心 */
+html.glass-blur:not(.no-glass) .bottom-nav::before,
+html.glass-blur:not(.no-glass) .fab,
+html.glass-blur:not(.no-glass) .collapse-bar:not(.solid),
+html.glass-blur:not(.no-glass) .scrub-tip {
+  -webkit-backdrop-filter: blur(var(--glass-nav-blur)) saturate(var(--glass-nav-sat));
+  backdrop-filter: blur(var(--glass-nav-blur)) saturate(var(--glass-nav-sat));
+}
+
+/* 捲動區上下緣內容淡出：JS（motion.ts installEdgeFade）只在「真的能捲」的容器加 .fade-y，並依捲到哪設 --ft／--fb（0＝那一側不淡）。
+   mask 只加在捲動容器，不加在每張卡片；只有預設與手帳風格用（扁平省電、像素要硬邊） */
+html:is([data-style="glass"], [data-style="paper"]) .fade-y {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ft, 0px), #000 calc(100% - var(--fb, 0px)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ft, 0px), #000 calc(100% - var(--fb, 0px)), transparent 100%);
+}
+/* 吸頂資訊列讓出上緣淡出帶，才不會被淡掉 */
+html:is([data-style="glass"], [data-style="paper"]) .collapse-bar { top: var(--edge-fade); }
+/* 4.2 Lottie 點擊動畫：靜態圖示與動畫層疊在一起，播放時藏靜態、播完換回；顏色跟著文字色（主題、亮暗都對） */
+.lottie-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
+.lottie-icon .lottie-static { display: inline-flex; }
+.lottie-icon .lottie-layer { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
+.lottie-icon.playing .lottie-static { visibility: hidden; }
+.lottie-icon.playing .lottie-layer { visibility: visible; }
+.lottie-layer svg { width: 100% !important; height: 100% !important; overflow: visible; }
+.lottie-layer svg path[stroke] { stroke: currentColor; }
+.lottie-layer svg path[fill]:not([fill="none"]) { fill: currentColor; }
+/* 4.2 剩餘可用更大：「$/日」小字改放在大數字下面（不再擠在同一行），375px 寬的手機大數字約 40px */
+.sum-big-row { flex-direction: column; align-items: flex-start; gap: 0; }

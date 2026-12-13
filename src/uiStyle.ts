@@ -1,9 +1,8 @@
-// 3.3 UI 風格：毛玻璃／簡約扁平／手帳紙本／像素復古／Liquid Glass。
+// 3.3 UI 風格：預設（玻璃）／簡約扁平／手帳紙本／像素風。
 // 風格與亮暗色（settings.theme）獨立，可任意組合。
 // - 色票微調在 src/theme.ts 的 STYLE_PALETTE（切風格時 setPaletteStyle 即時重畫）
 // - 形狀（圓角、邊框、陰影、按下回饋）在 src/styles/ui-*.css，全部以 html[data-style="…"] 開頭；glass 沒有任何覆蓋
 import type { UiStyleId } from './data/types';
-import { GLASS } from './config';
 import { setPaletteStyle, previewTheme } from './theme';
 import { applyMotionVars } from './motion';
 import type { ThemeMode } from './theme';
@@ -11,11 +10,10 @@ import type { ThemeMode } from './theme';
 export type { UiStyleId };
 
 export const UI_STYLES: { id: UiStyleId; label: string; desc: string }[] = [
-  { id: 'glass', label: '預設', desc: '半透明卡片，原本的樣子' },
-  { id: 'flat', label: '簡約扁平', desc: '實心色塊，乾淨俐落' },
+  { id: 'glass', label: '預設', desc: '玻璃質感，通透圓潤' },
+  { id: 'flat', label: '簡約扁平', desc: '最省電，沒有模糊' },
   { id: 'paper', label: '手帳紙本', desc: '米色紙感，像貼便條' },
-  { id: 'pixel', label: '像素復古', desc: '粗框硬影，遊戲機感' },
-  { id: 'liquid', label: 'Liquid Glass', desc: '通透高光，圓潤柔亮' },
+  { id: 'pixel', label: '像素風', desc: '粗框硬影，遊戲機感' },
 ];
 
 export const DEFAULT_UI_STYLE: UiStyleId = 'glass';
@@ -34,8 +32,8 @@ export function normalizeUiStyle(v: unknown): UiStyleId {
 /** 設定裡的風格（缺值或不認得＝glass） */
 export const styleOf = (settings: { uiStyle?: unknown } | undefined | null): UiStyleId => normalizeUiStyle(settings?.uiStyle);
 
-/** 即時模糊：只有 Liquid Glass 打開（其他風格維持 config GLASS.liveBlur） */
-export const liveBlurFor = (id: UiStyleId): boolean => id === 'liquid' || GLASS.liveBlur;
+/** 即時模糊（4 處：導覽列、記一筆浮動鈕、吸頂資訊列、圖表提示泡泡）：只有預設風格開，其餘全關 */
+export const liveBlurFor = (id: UiStyleId): boolean => id === 'glass';
 
 function paintStyle(id: UiStyleId) {
   if (typeof document === 'undefined') return;

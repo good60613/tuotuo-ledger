@@ -20,10 +20,14 @@ import { Tutorial } from './components/Tutorial';
 import { setState } from './store';
 import { UI_ICONS } from './icons';
 import { Icon } from './components/Icon';
+import { LottieIcon, prefetchLottie, type LottieName } from './components/LottieIcon';
 import { BlockedScreen } from './pages/BlockedScreen';
 import { maybeAutoCheck } from './updateFlow';
 
 /** 導覽列圖示跟著顯示的名稱走（首頁使用明細頁時，中間是「首頁」、第四格是「帳戶」） */
+/** 4.2 哪些導覽圖示用 Lottie 點擊動畫（首頁有自己的動畫、設定不常點，維持原樣） */
+const NAV_LOTTIE: Partial<Record<PageId, LottieName>> = { '統計': 'nav-stats', '待辦': 'nav-todo', '明細': 'nav-detail' };
+
 const navIcon = (label: string) => (label === '帳戶' ? 'wallet' : UI_ICONS[label as keyof typeof UI_ICONS]);
 const PAGE_VIEW: Record<PageId, () => preact.JSX.Element> = {
   待辦: () => <TodoPage />,
@@ -41,6 +45,9 @@ export function App() {
   const trackRef = useRef<HTMLDivElement>(null);
   // 3.6 「首頁」鈕被點了幾次（彩蛋用）
   const [homeTick, setHomeTick] = useState(0);
+  const [navPlay, setNavPlay] = useState<Partial<Record<PageId, number>>>({});
+  // 4.2 App 開好、閒下來才預先載入 Lottie（不拖慢啟動）
+  useEffect(() => prefetchLottie(), []);
   const onOffset = (dx: number | null) => {
     const t = trackRef.current;
     if (!t) return;
@@ -150,6 +157,7 @@ export function App() {
             class={`nav-item${i === s.page ? ' active' : ''}`}
             data-nav={id}
             onClick={() => {
+              setNavPlay((m) => ({ ...m, [id]: (m[id] ?? 0) + 1 }));
               goPage(i);
               if (i === HOME_PAGE) setHomeTick((n) => n + 1);
             }}
@@ -158,7 +166,14 @@ export function App() {
             {i === HOME_PAGE ? (
               <HomeNavIcon name={navIcon(navLabel(id, s.data.settings))} tick={homeTick} />
             ) : (
-              <span class="nav-icon"><Icon name={navIcon(navLabel(id, s.data.settings))} size={22} /></span>
+              <span class="nav-icon">
+                {/* 4.2 統計、待辦、明細用 Lottie 點擊動畫；其他（設定）維持 CSS */}
+                {NAV_LOTTIE[id] ? (
+                  <LottieIcon name={NAV_LOTTIE[id]!} icon={navIcon(navLabel(id, s.data.settings))} size={22} play={navPlay[id] ?? 0} />
+                ) : (
+                  <Icon name={navIcon(navLabel(id, s.data.settings))} size={22} />
+                )}
+              </span>
             )}
             <span class="nav-label">{navLabel(id, s.data.settings)}</span>
           </button>

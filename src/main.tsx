@@ -11,15 +11,15 @@ import './styles.css';
 import './styles/ui-flat.css';
 import './styles/ui-paper.css';
 import './styles/ui-pixel.css';
-import './styles/ui-liquid.css';
 import { BOTTOM_BAR, TIMELINE, GLASS, HOME, DRAG_FX, TOAST_IN_MS, TOAST_EXIT_MS } from './config';
 import { applyCachedTheme } from './theme';
 import { applyCachedUiStyle, applyDevPreview } from './uiStyle';
 import { runSplash } from './splash';
+import { installTapFx, installEdgeFade } from './motion';
 
 // 第一個畫面前先套顏色（上次存的外觀，沒有就亮色），讀到設定後由 App 再套正確模式
 applyCachedTheme();
-// 3.3 風格也先套上次存的（避免先閃一下毛玻璃）；同時依風格決定要不要開即時模糊（只有 Liquid Glass 開）
+// 3.3 風格也先套上次存的（避免先閃一下毛玻璃）；同時依風格決定要不要開即時模糊（預設風格只開 4 處，見 styles.css）
 applyCachedUiStyle();
 // 開發預覽：網址帶 ?style=pixel&theme=dark 直接套用（只套用、不存進設定；正式版不啟用）
 if (import.meta.env.DEV) applyDevPreview(location.search);
@@ -34,7 +34,7 @@ document.documentElement.style.setProperty('--bar-gap', BOTTOM_BAR.gapPx + 'px')
   st.setProperty('--fx-lift', String(DRAG_FX.liftScale));
   st.setProperty('--fx-tilt', DRAG_FX.tiltDeg + 'deg');
   st.setProperty('--fx-lift-ms', DRAG_FX.liftMs + 'ms');
-  // glass-blur（即時模糊）由 src/uiStyle.ts 依風格切換（config GLASS.liveBlur 仍是毛玻璃等風格的預設）
+  // glass-blur（4 處即時模糊的開關 class）由 src/uiStyle.ts 依風格切換：只有預設風格開
   st.setProperty('--fx-shadow', DRAG_FX.shadowPx + 'px');
   st.setProperty('--fx-glow', DRAG_FX.glowPx + 'px');
   st.setProperty('--fx-hover-glow', DRAG_FX.hoverGlowPx + 'px');
@@ -49,12 +49,19 @@ document.documentElement.style.setProperty('--bar-gap', BOTTOM_BAR.gapPx + 'px')
   st.setProperty('--glass-nav-blur', GLASS.navBlurPx + 'px');
   st.setProperty('--glass-nav-sat', GLASS.navSaturatePct + '%');
   st.setProperty('--glow-pct', GLASS.glowPct + '%');
+  st.setProperty('--bar-op', GLASS.barOpacityPct + '%');
+  st.setProperty('--card-op', GLASS.cardOpacityPct + '%');
+  st.setProperty('--card-r', GLASS.cardRadiusPx + 'px');
+  st.setProperty('--card-sh', `0 ${GLASS.cardShadowY}px ${GLASS.cardShadowBlur}px rgba(20, 40, 60, ${GLASS.cardShadowPct / 100})`);
+  st.setProperty('--edge-fade', GLASS.edgeFadePx + 'px');
 }
 // 時間軸豎線在最後一筆下面延伸的長度
 document.documentElement.style.setProperty('--tl-tail-todo', TIMELINE.tailTodoPx + 'px');
 document.documentElement.style.setProperty('--tl-tail-detail', TIMELINE.tailDetailPx + 'px');
 
 installClickGuard();
+installEdgeFade(GLASS.edgeFadePx); // 捲動區上下緣淡出（只在能捲的容器加 mask）
+installTapFx(); // 記一筆展開起點＋圖示點到時動一下（只偷看 pointerdown，不影響手勢）
 initStore();
 void installNativeBackButton();
 // 桌面小工具與通知欄快捷列：資料一變就把數字送過去；點小工具開新增記帳（點條碼區是複製載具，由原生處理）；通知欄按鈕去對應的頁面
