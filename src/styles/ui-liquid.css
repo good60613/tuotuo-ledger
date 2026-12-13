@@ -93,7 +93,7 @@ html[data-style="liquid"] .sheet { border-radius: 28px 28px 0 0; }
 html[data-style="liquid"] .dialog { border-radius: 28px; }
 html[data-style="liquid"] .bottom-nav { border-radius: 999px; }
 /* 按鈕、選單、輸入欄：膠囊或大圓角 */
-html[data-style="liquid"] :is(.btn, .pill-btn, .period-switch, .seg button, .todo-tabs button, .when-cell, .cap-search, .cap, .mark-chip, .chip, .tag, .toast-undo, .toast-hold, .quote-quick, .sample-chip, .sample-chip-x, .collapse-bar, .notice-btn, .toast-capsule, .mini-seg, .mini-seg button) { border-radius: 999px; }
+html[data-style="liquid"] :is(.btn, .pill-btn, .period-switch, .seg button, .todo-tabs button, .when-cell, .cap-search, .cap, .mark-chip, .chip, .tag, .toast-undo, .toast-hold, .quote-quick, .sample-chip, .sample-chip-x, .collapse-bar, .collapse-below, .notice-btn, .toast-capsule, .mini-seg, .mini-seg button) { border-radius: 999px; }
 html[data-style="liquid"] :is(.field input, .field select, .inline-add input, .pay-input, .add-row, .icon-btn, .coin-opt, .icon-cell, .cat, .ball, .pick-row, .color-tag) { border-radius: var(--r-ctl); }
 html[data-style="liquid"] .toast-capsule { border-radius: 26px; }
 html[data-style="liquid"] :is(.cal-d, .badge, .tx-flag) { border-radius: 10px; }

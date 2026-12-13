@@ -30,7 +30,7 @@ export const categoryOf = (d: AppData, id: string | undefined) => d.categories.f
 /** 帳戶種類圖示（2.1 起改用圖示名稱，與 icons.ts 的 ACCOUNT_KIND_ICON 一致；只影響顯示） */
 export const KIND_ICON: Record<AccountKind, string> = { ...ACCOUNT_KIND_ICON };
 
-/** 統計用的分類顯示：儲值（轉入悠遊卡、電子錢包）是系統分類，不在分類設定裡 */
+/** 統計用的分類顯示：儲值（轉入電子卡、電子錢包）是系統分類，不在分類設定裡 */
 export function categoryDisplay(d: AppData, id: string | undefined): { icon: string; name: string; color?: string } {
   if (id?.startsWith(TOPUP_CAT_PREFIX)) {
     const kind = id.slice(TOPUP_CAT_PREFIX.length) as AccountKind;

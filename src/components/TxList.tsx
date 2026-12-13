@@ -28,6 +28,10 @@ interface Props {
   prevBal?: PrevBalanceTable | null;
   /** 2.5 明細頁：長按拖曳換位置／拖去刪除／長按放開進多選（不給＝沒有這些手勢） */
   drag?: TxDragOptions;
+  /** 每天小計：'expense'＝收、支各一個（預設，現行）；'net'＝只顯示淨額（收入－支出，正綠負紅） */
+  daySum?: 'expense' | 'net';
+  /** 判斷哪些紀錄要標紅（預算逾期用）；不給＝都不標 */
+  isOverdue?: (t: Transaction) => boolean;
 }
 
 /** 長按判斷：時間與移動門檻沿用 config.ts 的手勢設定 */
@@ -73,7 +77,7 @@ function longPressHandlers(t: Transaction, cb?: (t: Transaction, at: LongPressAt
   };
 }
 
-export function TxList({ data, txs, onTap, selected, empty, onLongPress, prevBal, drag }: Props) {
+export function TxList({ data, txs, onTap, selected, empty, onLongPress, prevBal, drag, daySum, isOverdue }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef(drag);
   dragRef.current = drag;
@@ -122,8 +126,14 @@ export function TxList({ data, txs, onTap, selected, empty, onLongPress, prevBal
             <div class="day-head">
               <span class="day-date">{mdLabel(date)} <span class="muted">{weekday(date)}</span></span>
               <span class="day-sum">
-                {inc > 0 && <span class="income">收 {money(inc)}</span>}
-                {exp > 0 && <span class="expense">支 {money(exp)}</span>}
+                {daySum === 'net' ? (
+                  inc - exp !== 0 && <span class={inc - exp > 0 ? 'income' : 'expense'}>淨 {inc - exp > 0 ? '+' : '-'}{money(Math.abs(inc - exp))}</span>
+                ) : (
+                  <>
+                    {inc > 0 && <span class="income">收 {money(inc)}</span>}
+                    {exp > 0 && <span class="expense">支 {money(exp)}</span>}
+                  </>
+                )}
               </span>
             </div>
             {g.items.map((t) => {
@@ -137,7 +147,7 @@ export function TxList({ data, txs, onTap, selected, empty, onLongPress, prevBal
                     {mark && <span class="tl-hour">{String(h).padStart(2, '0')}:00</span>}
                     <span class="tl-dot" />
                   </div>
-                  <TxCard data={data} t={t} onTap={onTap} selected={selected?.has(t.id)} selectable={!!selected} onLongPress={onLongPress} prevBal={prevBal} />
+                  <TxCard data={data} t={t} onTap={onTap} selected={selected?.has(t.id)} selectable={!!selected} onLongPress={onLongPress} prevBal={prevBal} overdue={!!isOverdue?.(t)} />
                 </div>
               );
             })}
@@ -206,7 +216,7 @@ export function txView(data: AppData, t: Transaction) {
   return { icon, title, amt, cls, bg, fg, acc, catName };
 }
 
-export function TxCard({ data, t, onTap, selected, selectable, onLongPress, prevBal, withDay }: { data: AppData; t: Transaction; onTap: (t: Transaction) => void; selected?: boolean; selectable: boolean; onLongPress?: (t: Transaction, at: LongPressAt) => void; prevBal?: PrevBalanceTable | null; /** 2.4 首頁：時間前面加「今天／昨天／11/18」 */ withDay?: boolean }) {
+export function TxCard({ data, t, onTap, selected, selectable, onLongPress, prevBal, withDay, overdue }: { data: AppData; t: Transaction; onTap: (t: Transaction) => void; selected?: boolean; selectable: boolean; onLongPress?: (t: Transaction, at: LongPressAt) => void; prevBal?: PrevBalanceTable | null; /** 2.4 首頁：時間前面加「今天／昨天／11/18」 */ withDay?: boolean; /** 逾期（標紅） */ overdue?: boolean }) {
   const d = new Date(t.occurredAt);
   const { icon, title, amt, cls, bg, fg, acc } = txView(data, t);
   // 記帳前餘額：轉帳那列沒有帳戶欄位，這版先不顯示；不動餘額的（未付預算、先欠）查不到＝不顯示
@@ -241,7 +251,7 @@ export function TxCard({ data, t, onTap, selected, selectable, onLongPress, prev
     }
   }
   return (
-    <button class={`tx-card${frame}${selected ? ' selected' : ''}`} data-tx={t.id} onClick={() => onTap(t)} {...longPressHandlers(t, onLongPress)}>
+    <button class={`tx-card${frame}${overdue ? ' overdue' : ''}${selected ? ' selected' : ''}`} data-tx={t.id} onClick={() => onTap(t)} {...longPressHandlers(t, onLongPress)}>
       {selectable && <span class={`check${selected ? ' on' : ''}`}>{selected ? <Icon name="check" size={14} /> : ''}</span>}
       <span class={`tx-icon ${cls}`} style={bg ? { background: bg, color: fg } : undefined}><Icon name={icon} size={20} /></span>
       <span class="tx-mid">

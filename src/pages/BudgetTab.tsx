@@ -64,11 +64,12 @@ export function BudgetTab({ onBar }: { onBar?: (on: boolean) => void }) {
 
       {tab === 'pending' ? (
         <>
-          {overdue > 0 && <div class="notice">有 {overdue} 筆預算已過結算期還沒付，請確認是否已付款。</div>}
+          {overdue > 0 && <div class="notice">有 {overdue} 筆預算過了日子還沒付</div>}
           <div class="todo-list">
           <TxList
             data={d}
             txs={pending}
+            isOverdue={(t) => isOverdueBudget(t, d.settings.settleDay, now)}
             onTap={onTapPending}
             selected={multi ? new Set(selected) : undefined}
             empty="沒有未付的預算"
@@ -178,7 +179,7 @@ function BudgetDetail({ t, onClose, onPay, onRevert, onCancel }: { t: Transactio
       <div class="kv"><span>帳戶</span><span>{accountName(d, t.accountId)}</span></div>
       <div class="kv">
         <span>狀態</span>
-        <span class="budget-color">{isPaid ? '已付' : overdue ? '未付（已過結算期）' : '未付'}</span>
+        <span class={overdue ? 'overdue-text' : 'budget-color'}>{isPaid ? '已付' : overdue ? '逾期（過了日子還沒付）' : '未付'}</span>
       </div>
       {pay && <div class="kv"><span>實際付款</span><span>{money(pay.amount)}（{ymd(new Date(pay.occurredAt))}）</span></div>}
       {pay && pay.accountId !== t.accountId && <div class="kv"><span>付款帳戶</span><span>{accountName(d, pay.accountId)}</span></div>}

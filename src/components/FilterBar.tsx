@@ -2,7 +2,8 @@
 // 有套用的膠囊變藍底、顯示目前選擇並帶 ×。一排放不下時可左右滑（這時才擋住左右換頁）。
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { useAppState, setState, type DetailFilter } from '../store';
+import { useAppState, setState, updateData, type DetailFilter } from '../store';
+import { detailCatGrid } from '../features';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import { AccountPicker } from './AccountPicker';
@@ -18,6 +19,9 @@ function shortPeriod(key: string, current: string): string {
   const [y, m] = key.split('-');
   return y === current.slice(0, 4) ? `${Number(m)}月` : `${y.slice(2)}年${Number(m)}月`;
 }
+
+/** 類型選單裡，前面幾個（支出、收入、轉帳）算一組，後面的特殊類型隔一條虛線 */
+const TYPE_MAIN_COUNT = 3;
 
 function Cap({ on, onTap, onClear, children }: { on: boolean; onTap: () => void; onClear?: () => void; children: ComponentChildren }) {
   return (
@@ -53,7 +57,7 @@ export function FilterBar({ f, period }: { f: DetailFilter; period: string }) {
 
   if (searching) {
     return (
-      <div class="cap-row" data-no-swipe>
+      <div class="cap-row searching" data-no-swipe>
         <input
           class="cap-search"
           type="search"
@@ -83,6 +87,14 @@ export function FilterBar({ f, period }: { f: DetailFilter; period: string }) {
 
   const dateOn = period !== current || !!f.day;
   const kindLabel = TYPE_FILTERS.find((k) => k.key === f.kind)?.label;
+  const catGrid = detailCatGrid(d.settings);
+  const setCatGrid = (on: boolean) => updateData((x) => ({ ...x, settings: { ...x.settings, detailCatLayout: on ? 'grid' : 'list' } }));
+  const catToggle = (
+    <div class="layout-toggle" role="group" aria-label="分類排法">
+      <button class={catGrid ? '' : 'on'} aria-label="條列" aria-pressed={!catGrid} onClick={() => setCatGrid(false)}><Icon name="list" size={18} /></button>
+      <button class={catGrid ? 'on' : ''} aria-label="圖示" aria-pressed={catGrid} onClick={() => setCatGrid(true)}><Icon name="layout-grid" size={18} /></button>
+    </div>
+  );
   const pick = (p: Partial<DetailFilter>) => {
     set(p);
     setSheet(null);
@@ -131,7 +143,7 @@ export function FilterBar({ f, period }: { f: DetailFilter; period: string }) {
         </Sheet>
       )}
       {sheet === 'cat' && (
-        <Sheet title="分類" onClose={() => setSheet(null)}>
+        <Sheet title="分類" onClose={() => setSheet(null)} headExtra={catToggle}>
           <button class={`pick-row${!f.categoryId ? ' selected' : ''}`} onClick={() => pick({ categoryId: null })}>
             <span class="pick-icon"><Icon name="layers" /></span>
             <span class="pick-name">全部</span>
@@ -139,12 +151,14 @@ export function FilterBar({ f, period }: { f: DetailFilter; period: string }) {
           {(['expense', 'income'] as const).map((type) => (
             <div key={type}>
               <div class="pick-group">{type === 'expense' ? '支出分類' : '收入分類'}</div>
-              {categoriesOf(d, type).map((c) => (
-                <button key={c.id} class={`pick-row${f.categoryId === c.id ? ' selected' : ''}`} onClick={() => pick({ categoryId: c.id })}>
-                  <span class="pick-icon cat-bg" style={{ background: catBg(c.color) }}><Icon name={c.icon} size={20} /></span>
-                  <span class="pick-name">{c.name}</span>
-                </button>
-              ))}
+              <div class={catGrid ? 'cat-pick-grid' : undefined}>
+                {categoriesOf(d, type).map((c) => (
+                  <button key={c.id} class={`pick-row${f.categoryId === c.id ? ' selected' : ''}`} onClick={() => pick({ categoryId: c.id })}>
+                    <span class="pick-icon cat-bg" style={{ background: catBg(c.color) }}><Icon name={c.icon} size={20} /></span>
+                    <span class="pick-name">{c.name}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           ))}
         </Sheet>
@@ -154,10 +168,14 @@ export function FilterBar({ f, period }: { f: DetailFilter; period: string }) {
           <button class={`pick-row${!f.kind ? ' selected' : ''}`} onClick={() => pick({ kind: null })}>
             <span class="pick-name">全部</span>
           </button>
-          {TYPE_FILTERS.map((k) => (
-            <button key={k.key} class={`pick-row${f.kind === k.key ? ' selected' : ''}`} onClick={() => pick({ kind: k.key })}>
-              <span class="pick-name">{k.label}</span>
-            </button>
+          {TYPE_FILTERS.map((k, i) => (
+            <div key={k.key}>
+              {/* 支出、收入、轉帳 與 報帳、先付、先欠、預算、校正 之間一條虛線 */}
+              {i === TYPE_MAIN_COUNT && <div class="pick-divider" />}
+              <button class={`pick-row${f.kind === k.key ? ' selected' : ''}`} onClick={() => pick({ kind: k.key })}>
+                <span class="pick-name">{k.label}</span>
+              </button>
+            </div>
           ))}
         </Sheet>
       )}

@@ -32,7 +32,7 @@ html[data-style="flat"] :is(.btn, .pill-btn, .period-switch, .seg button, .todo-
 }
 html[data-style="flat"] .mini-seg { border-radius: 9px; }
 html[data-style="flat"] .mini-seg button { border-radius: 7px; }
-html[data-style="flat"] :is(.cap, .mark-chip, .chip, .tag, .toast-undo, .toast-hold, .quote-quick, .sample-chip, .sample-chip-x, .collapse-bar, .notice-btn, .todo-count) {
+html[data-style="flat"] :is(.cap, .mark-chip, .chip, .tag, .toast-undo, .toast-hold, .quote-quick, .sample-chip, .sample-chip-x, .collapse-bar, .collapse-below, .notice-btn, .todo-count) {
   border-radius: var(--r-pill);
 }
 html[data-style="flat"] .bottom-nav { border-radius: 16px; }

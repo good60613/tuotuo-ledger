@@ -122,7 +122,7 @@ export function EntryPage({ o }: { o: EntryOverlay }) {
   const [marks, setMarks] = useState<Marks>({});
   const [sel, setSel] = useState<number | null>(null);
   /** 2.5：先點膠囊（還沒打數字時）＝選好標記，之後打的數字（沒有自己標記的）都套用它 */
-  const [pickMark, setPickMark] = useState<Mark | null>(null);
+  const [pickMark, setPickMark] = useState<Mark | null>(editing ? null : o.mark ?? null);
   const [editMark, setEditMark] = useState<Mark | null>(editing ? recordMark(editing) : null);
   const [noteFocus, setNoteFocus] = useState(false);
   // 2.3.1：備註輸入時，系統鍵盤取代計算機鍵盤（分類區、輸入列的行為見 noteKeyboard.ts）

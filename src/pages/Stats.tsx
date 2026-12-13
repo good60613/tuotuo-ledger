@@ -3,6 +3,7 @@ import { Icon } from '../components/Icon';
 // 2.2：統計一律算全部一般帳戶（篩帳戶到明細看）；底部「年｜‹ 月 ›｜自訂」；頂部浮動小條。
 import { catBg } from '../components/CatIcon';
 import { useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import { useAppState, setState, jumpPage, pageIndex } from '../store';
 import { BottomBar } from '../components/BottomBar';
 import { PageLayout } from '../components/PageLayout';
@@ -10,12 +11,12 @@ import { CollapseHead } from '../components/CollapseHead';
 import { Sheet } from '../components/Sheet';
 import {
   totals, periodKey, categoryBreakdown, dailySeries, dayKey, periodDays, shiftPeriod,
-  scopeTotals, scopeBreakdown, scopeSeries, type CategorySum, type StatScope, type Totals,
+  scopeTotals, scopeBreakdown, scopeSeries, spendBuckets, type CategorySum, type StatScope, type Totals,
 } from '../data/calc';
 import { categoryDisplay } from '../selectors';
 import { budgetPeriodSummary } from '../data/budget';
 import type { AppData } from '../data/types';
-import { Donut, LineChart, BarChart, PALETTE } from '../components/Charts';
+import { Donut, SpendProgressChart, QuotaBarChart, PALETTE } from '../components/Charts';
 import { money } from '../format';
 import { STATS_RANGE, DONUT } from '../config';
 import { loggedDays, currentStreak, streakCheer } from '../data/streak';
@@ -34,8 +35,8 @@ export function StatsPage() {
   const month = s.statsPeriod ?? current;
   const mode = s.statsMode === 'custom' && !s.statsCustom ? 'month' : s.statsMode;
   const year = s.statsYear ?? curYear;
-  const [lineShow, setLineShow] = useState<'both' | 'expense' | 'income'>('both');
-  const [barShow, setBarShow] = useState<'expense' | 'income'>('expense');
+  // 4.1 支出／收入分類合成一張，上方切換
+  const [catType, setCatType] = useState<'expense' | 'income'>('expense');
   const [pickCustom, setPickCustom] = useState(false);
   // 3.1 打卡：有記帳的日子＋連續天數（一律算到今天，跟正在看哪個月無關）
   const logged = loggedDays(d);
@@ -95,6 +96,13 @@ export function StatsPage() {
     }
   }
 
+  // 4.1 花費進度、每日支出：每個點包含哪些天（月檢視一天一點；年檢視、長的自訂區間一期一點）
+  const buckets: string[][] =
+    mode === 'month' ? periodDays(month, sd).map((k) => [k])
+    : perDay ? scopeDayKeys(scope as Exclude<StatScope, { kind: 'period' }>, labels.length).map((k) => [k])
+    : scopeSeries(d, scope as Exclude<StatScope, { kind: 'period' }>, STATS_RANGE.dailyMaxDays).keys.map((k) => periodDays(k, sd));
+  const prog = spendBuckets(d, buckets, series.map((x) => x.expense), upto, now);
+
   const jump = (p: { categoryId?: string; day?: string }) => {
     // 年、自訂跳到明細時，明細一次只看一期：帶範圍最後一期（不超過本期）
     let period: string | null = s.statsPeriod;
@@ -125,7 +133,15 @@ export function StatsPage() {
   return (
     <PageLayout
       class="page-pad stats has-bar"
-      head={<CollapseHead expense={m.expense} income={m.income} label={sumLabel} />}
+      head={
+        <CollapseHead
+          solid
+          expense={m.expense}
+          income={m.income}
+          label={sumLabel}
+          below={streak.days > 0 ? <span class="streak-n">連續記帳 <b>{streak.days}</b> 天</span> : undefined}
+        />
+      }
       bar={
         <BottomBar class="stats-bar">
           <button class={`pill-btn small${mode === 'year' ? ' on' : ''}`} onClick={() => (mode === 'year' ? toMonth() : setState({ statsMode: 'year', statsYear: Number(month.slice(0, 4)) === curYear ? null : Number(month.slice(0, 4)) }))}>年</button>
@@ -187,36 +203,35 @@ export function StatsPage() {
         </section>
       )}
 
-      <CategorySection title="支出分類" data={d} list={exp} total={m.expense} onPick={(id) => jump({ categoryId: id })} />
-      <CategorySection title="收入分類" data={d} list={inc} total={m.income} onPick={(id) => jump({ categoryId: id })} />
-
-      <section class="panel">
-        <div class="panel-head">
-          <h3>收支曲線</h3>
-          <div class="mini-seg">
-            {(['both', 'expense', 'income'] as const).map((k) => (
-              <button key={k} class={lineShow === k ? 'on' : ''} onClick={() => setLineShow(k)}>
-                {k === 'both' ? '全部' : k === 'expense' ? '支出' : '收入'}
-              </button>
-            ))}
-          </div>
-        </div>
-        {/* 只畫到今天（本期），未來的不畫 */}
-        <LineChart series={series} labels={labels} show={lineShow} upto={upto} />
-      </section>
-
-      <section class="panel">
-        <div class="panel-head">
-          <h3>{perDay ? '每日' : '每月'}{barShow === 'expense' ? '支出' : '收入'}</h3>
+      <CategorySection
+        title={catType === 'expense' ? '支出分類' : '收入分類'}
+        data={d}
+        list={catType === 'expense' ? exp : inc}
+        total={catType === 'expense' ? m.expense : m.income}
+        onPick={(id) => jump({ categoryId: id })}
+        toggle={
           <div class="mini-seg">
             {(['expense', 'income'] as const).map((k) => (
-              <button key={k} class={barShow === k ? 'on' : ''} onClick={() => setBarShow(k)}>
-                {k === 'expense' ? '支出' : '收入'}
-              </button>
+              <button key={k} class={catType === k ? 'on' : ''} onClick={() => setCatType(k)}>{k === 'expense' ? '支出' : '收入'}</button>
             ))}
           </div>
+        }
+      />
+
+      {/* 4.1 花費進度：累積支出 vs 照今日額度應花到的虛線，超過的部分變紅 */}
+      <section class="panel">
+        <div class="panel-head">
+          <h3>花費進度</h3>
         </div>
-        <BarChart labels={labels} values={series.map((x) => x[barShow])} color={barShow === 'expense' ? 'var(--expense)' : 'var(--income)'} />
+        <SpendProgressChart spent={prog.spent} plan={prog.plan} labels={labels} />
+      </section>
+
+      {/* 4.1 每日支出：長條＋上方小橫線＝那天的今日額度，沒超過綠、超過紅 */}
+      <section class="panel">
+        <div class="panel-head">
+          <h3>{perDay ? '每日' : '每期'}支出</h3>
+        </div>
+        <QuotaBarChart labels={labels} values={series.map((x, i) => (i < upto ? x.expense : 0))} quota={prog.quota} />
       </section>
     </PageLayout>
   );
@@ -251,7 +266,7 @@ function CustomRangeSheet({ initial, onApply, onClose }: { initial: { from: stri
   );
 }
 
-function CategorySection({ title, data, list, total, onPick }: { title: string; data: AppData; list: CategorySum[]; total: number; onPick: (id: string) => void }) {
+function CategorySection({ title, data, list, total, onPick, toggle }: { title: string; data: AppData; list: CategorySum[]; total: number; onPick: (id: string) => void; toggle?: ComponentChildren }) {
   const top = list.slice(0, 5);
   const others = list.slice(5);
   const rest = others.reduce((s, x) => s + x.amount, 0);
@@ -264,7 +279,10 @@ function CategorySection({ title, data, list, total, onPick }: { title: string; 
   ];
   return (
     <section class="panel">
-      <h3>{title}</h3>
+      <div class="panel-head">
+        <h3>{title}</h3>
+        {toggle}
+      </div>
       {list.length === 0 ? (
         <div class="empty-list small">這一期沒有{title.slice(0, 2)}</div>
       ) : (
@@ -340,4 +358,11 @@ function MonthCalendar({ days, today, series, logged, onPick }: { days: string[]
       })}
     </div>
   );
+}
+
+/** 4.1 自訂區間（按天畫時）的每一天 'YYYY-MM-DD'；年檢視不會走到這裡 */
+function scopeDayKeys(scope: Exclude<StatScope, { kind: 'period' }>, n: number): string[] {
+  if (scope.kind !== 'custom') return [];
+  const [y, m, dd] = scope.from.split('-').map(Number);
+  return Array.from({ length: n }, (_, i) => dayKey(new Date(y, m - 1, dd + i)));
 }

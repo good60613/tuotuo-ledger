@@ -577,6 +577,7 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 .today-note { font-size: 12px; color: var(--muted); margin-left: 8px; font-weight: 400; }
 .chart-legend { display: flex; gap: 14px; font-size: 12px; margin-top: 4px; }
 .chart-legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.chart-legend i.dash { background: none; border-top: 2px dashed var(--muted); height: 0; } /* 4.1 虛線圖例 */
 
 .sub-screen { display: flex; flex-direction: column; height: 100%; background: var(--bg); position: relative; }
 .sub-top { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--card); border-bottom: 1px solid var(--line); }
@@ -874,6 +875,7 @@ html.glass-blur .glass-nav {
 .sum-vals { display: flex; gap: var(--sum-gap); font-size: calc(var(--sum-row) * var(--row-k, 1)); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sum-vals .expense { color: var(--expense); }
 .sum-vals .income { color: var(--income); }
+.sum-vals .sum-zero { color: var(--muted); opacity: .55; font-weight: 600; } /* 4.1 沒有收支：淡淡的 $0 */
 
 .cards { gap: 10px; }
 .card { height: var(--home-card-h); min-height: 0; padding: 0 12px; align-items: center; border-radius: 20px; }
@@ -1241,6 +1243,46 @@ html[data-theme="dark"] .cloud-bar.stale { background: #3a2a16; border-color: #b
 /* 3.6.2 定期分頁：自己一塊可捲動（待辦頁整頁不捲）；新增鈕貼在這塊的右下角、底部切換列上方 */
 .todo-tab.recurring { flex: 1 1 0; min-height: 0; overflow-y: auto; padding-bottom: 12px; }
 .recur-group { margin: 14px 0 4px; font-size: 14px; color: var(--muted); }
+.todo-tab.recurring .panel > div + div > .recur-group { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--line); } /* 4.1 「定期預算」上方留空間 */
 .todo .fab.fab-wide { position: sticky; bottom: 0; align-self: flex-end; margin-left: auto; width: auto; height: 46px; padding: 0 18px; gap: 6px; border-radius: 999px; font-size: 15px; font-weight: 700; margin-top: auto; flex: none; }
 .recur-kinds { display: flex; gap: 10px; }
 .recur-kinds .recur-kind { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 8px; height: auto; }
+
+/* ---------- 4.0 待辦／明細補強 ---------- */
+/* 吸頂小條：中間欄、下方一小行、底色不透明 */
+.collapse-bar .collapse-mid { font-size: 12px; }
+.collapse-bar .collapse-mid b { font-size: 13px; margin-left: 2px; color: var(--text); }
+.collapse-below {
+  position: absolute; left: 0; right: 0; top: 46px; height: 26px; border-radius: 13px;
+  display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); white-space: nowrap;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  opacity: 0; transform: translateY(-8px); visibility: hidden; pointer-events: none;
+  transition: opacity var(--ch-ms) ease, transform var(--ch-ms) ease, visibility 0s linear var(--ch-ms);
+}
+.collapse-head.on .collapse-below { opacity: 1; transform: none; visibility: visible; transition: opacity var(--ch-ms) ease, transform var(--ch-ms) ease; }
+html .collapse-bar.glass.solid, html .collapse-below.solid { background: var(--card) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* 明細上方 month-sum 中間的結算日 */
+.month-mid { display: flex; flex-direction: column; justify-content: center; }
+.month-mid .amt-sub { font-size: 16px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* 待辦頁：總額吸頂（底色不透明）、右下記一筆 */
+.todo { position: relative; }
+.todo-total { position: sticky; top: 0; z-index: 4; background: var(--bg); padding-bottom: 4px; }
+.todo .fab.todo-fab { position: absolute; right: 16px; bottom: calc(var(--bar-h) + var(--bar-gap) * 2 + 104px); margin: 0; width: 50px; height: 50px; z-index: 5; }
+/* 預算逾期標紅 */
+.tx-card.overdue { border-color: var(--expense); box-shadow: inset 3px 0 0 var(--expense); }
+.tx-card.overdue .tx-amt { color: var(--expense); }
+.overdue-text { color: var(--expense); font-weight: 700; }
+.todo-tab.budget .notice { color: var(--expense); }
+/* 明細：搜尋時搜尋框 75%、完成鈕 25% */
+.cap-row.searching { overflow: hidden; }
+.cap-row.searching .cap-search { flex: 3 1 0; }
+.cap-row.searching .cap { flex: 1 1 0; }
+.cap-row.searching .cap .cap-main { width: 100%; justify-content: center; max-width: none; }
+/* 類型選單：虛線分隔；分類選單：圖示格狀 */
+.pick-divider { border-top: 1px dashed var(--line); margin: 6px 6px; }
+.cat-pick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 4px 0; }
+.cat-pick-grid .pick-row { flex-direction: column; gap: 4px; padding: 8px 2px; text-align: center; }
+.cat-pick-grid .pick-name { flex: none; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 明細紀錄區右上的設定齒輪 */
+.tl-tools { display: flex; justify-content: flex-end; margin: 4px 0 -4px; }
+.set-group-title { margin: 18px 4px 6px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .05em; } /* 4.1 設定的大分組標題 */

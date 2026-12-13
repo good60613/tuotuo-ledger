@@ -2,7 +2,7 @@
 //
 // 第二批（PK 2026-11-08 定案）：主帳與小帳戶分開。
 // - 主帳＝一般帳戶（bank）。「全部帳戶」、剩餘可用、收支統計都只看主帳。
-// - 轉入悠遊卡、電子錢包＝主帳支出（儲值即視為花掉）；小帳戶內的消費不算主帳。
+// - 轉入電子卡、電子錢包＝主帳支出（儲值即視為花掉）；小帳戶內的消費不算主帳。
 // - 轉入投資、儲蓄＝轉帳，不算支出。
 // - 調整、市值、配息、費用、利息、損益都不算主帳收支。
 // - 本月收支、統計、日曆、曲線依「結算期」計算；當日收支照日曆日。
@@ -18,7 +18,7 @@ export const SPENDABLE_KINDS: AccountKind[] = ['bank'];
 export const TOPUP_KINDS: AccountKind[] = ['easycard', 'ewallet'];
 
 /**
- * 可以用來還朋友錢的帳戶類型（2.0 修正批 PK 定案）：一般帳戶、悠遊卡、電子錢包。
+ * 可以用來還朋友錢的帳戶類型（2.0 修正批 PK 定案）：一般帳戶、電子卡、電子錢包。
  * 儲蓄、投資、其他轉出是轉帳、不算支出，用它們還錢會讓這筆朋友付永遠不算成支出，所以不行。
  */
 export const OWED_REPAY_KINDS: AccountKind[] = ['bank', ...TOPUP_KINDS];
@@ -323,7 +323,7 @@ export interface StatEffect {
 /**
  * 一筆紀錄在主帳收支裡算什麼。null＝不算。
  * - 一般帳戶的收入、支出（報帳支出、預算除外；預算付款時新增的那筆一般支出照算）。
- * - 一般帳戶轉入悠遊卡、電子錢包＝支出（儲值）。
+ * - 一般帳戶轉入電子卡、電子錢包＝支出（儲值）。
  * - 其他一律不算：轉帳、報帳入帳、調整、市值、小帳戶內的收支（含配息、費用、利息）。
  */
 export function statEffect(t: Transaction, kindOf: KindOf): StatEffect | null {
@@ -410,38 +410,87 @@ export function dailyAllowance(spendable: number, now: Date, settleDay: number):
 }
 
 /**
- * 4.0 今日額度的「起點」：當天第一次開 App 時定下，存在這台裝置（store.ts 管存取）。
- * start＝那一刻的平均／日（剩餘可用 ÷ 剩餘天數，含今天）；net0＝那一刻今天已經有的「收入－支出」，
- * 之後只看比那一刻多出來的收支，避免開 App 前就記好的（別台裝置、自動記帳）被扣兩次。
+ * 回推「某個時間點（cutoff）那一刻」的資料（不另外存快照）：
+ * - cutoff 之後才建立的紀錄、定期項目拿掉；
+ * - cutoff 之後才付掉的預算、才還掉的先欠，回到未付／未還；
+ * - App 自己補記的定期（recurringId）保留：它跟預留相抵，不算當天的變動。
+ * 限制：之後「刪掉或改掉」以前的紀錄沒辦法回推。
  */
-export interface QuotaAnchor {
-  day: string;
-  start: number;
-  net0: number;
+export function dataAt(data: AppData, cutoff: Date): AppData {
+  const t0 = cutoff.getTime();
+  const addedAfter = (createdAt: string) => Date.parse(createdAt) > t0;
+  const gone = new Set(data.transactions.filter((t) => !t.recurringId && addedAfter(t.createdAt)).map((t) => t.id));
+  const transactions = data.transactions
+    .filter((t) => !gone.has(t.id))
+    .map((t): Transaction => {
+      if (t.budget && t.budgetPaidTxId && gone.has(t.budgetPaidTxId)) return { ...t, budgetStatus: 'pending', budgetPaidTxId: undefined };
+      if (t.type === 'owed' && t.owedPaidTxId && gone.has(t.owedPaidTxId)) return { ...t, owedStatus: 'pending', owedPaidTxId: undefined };
+      return t;
+    });
+  const recurring = data.recurring.filter((r) => !addedAfter(r.createdAt));
+  return { ...data, transactions, recurring };
 }
 
-/** 今天的收入－支出（跟首頁「今日」那列同一套算法） */
-export function todayNet(data: Pick<AppData, 'accounts' | 'transactions' | 'settings'>, now: Date = new Date()): number {
-  const t = totals(data, { day: dayKey(now) });
-  return t.income - t.expense;
-}
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-export function makeQuotaAnchor(data: AppData, now: Date = new Date()): QuotaAnchor {
-  return {
-    day: dayKey(now),
-    start: dailyAllowance(spendableTotal(data, now), now, data.settings.settleDay),
-    net0: todayNet(data, now),
-  };
+/** 4.1 某一天的今日額度起點＝那天 0 點的「$/日」（剩餘可用 ÷ 剩餘天數，含當天） */
+export function quotaStart(data: AppData, day: Date): number {
+  const start = startOfDay(day);
+  return dailyAllowance(spendableTotal(dataAt(data, start), start), start, data.settings.settleDay);
 }
 
 /**
- * 4.0 今日額度＝起點 － 今天之後的支出 ＋ 今天之後的收入（可以變負數）。
- * 例：起點 500，花 600 → −100。隔天換新起點，重新對齊左邊的平均／日。
- * 起點不是今天的（或沒有）就當作現在才第一次開。
+ * 4.1 統計用：每一天的今日額度起點（那天 0 點的 $/日）。今天以後的日子（還沒到）給 null。
+ * dayKeys 是 'YYYY-MM-DD'。
  */
-export function todayQuota(data: AppData, anchor: QuotaAnchor | null, now: Date = new Date()): number {
-  const a = anchor && anchor.day === dayKey(now) ? anchor : makeQuotaAnchor(data, now);
-  return a.start + todayNet(data, now) - a.net0;
+export function quotaStarts(data: AppData, dayKeys: string[], now: Date = new Date()): (number | null)[] {
+  const today = dayKey(now);
+  return dayKeys.map((k) => {
+    if (k > today) return null;
+    const [y, m, d] = k.split('-').map(Number);
+    return quotaStart(data, new Date(y, m - 1, d));
+  });
+}
+
+/**
+ * 4.1 統計的花費進度與每日支出用。buckets＝每個點包含哪些天（月檢視一天一點；年檢視一期一點）。
+ * expenses＝每個點的支出（統計頁已算好的）；upto＝畫到第幾個點（今天以後不畫實線）。
+ * 回傳：
+ * - quota：每個點的今日額度起點合計（全部還沒到＝null，不畫橫線）；
+ * - plan：照額度應花到的累積（還沒到的日子用現在的 $/日 接下去，虛線畫到最後）；
+ * - spent：累積支出（upto 之後是 null）。
+ */
+export function spendBuckets(
+  data: AppData, buckets: string[][], expenses: number[], upto: number, now: Date = new Date(),
+): { quota: (number | null)[]; plan: number[]; spent: (number | null)[] } {
+  const live = dailyAllowance(spendableTotal(data, now), now, data.settings.settleDay);
+  const quota: (number | null)[] = [], plan: number[] = [], spent: (number | null)[] = [];
+  let p = 0, a = 0;
+  buckets.forEach((days, i) => {
+    const qs = quotaStarts(data, days, now);
+    const known = qs.filter((q): q is number => q !== null);
+    quota.push(known.length ? known.reduce((x, y) => x + y, 0) : null);
+    p += qs.reduce<number>((x, q) => x + (q ?? live), 0);
+    plan.push(p);
+    if (i < upto) { a += expenses[i] ?? 0; spent.push(a); } else spent.push(null);
+  });
+  return { quota, plan, spent };
+}
+
+/** 某天 0 點之後才記進來、日期是那天的「收入－支出」（跟首頁「今日」同一套算法） */
+function netAddedSince(data: AppData, day: Date): number {
+  const start = startOfDay(day);
+  const fresh = { ...data, transactions: data.transactions.filter((t) => Date.parse(t.createdAt) > start.getTime()) };
+  const t = totals(fresh, { day: dayKey(start) });
+  return t.income - t.expense;
+}
+
+/**
+ * 4.1 今日額度（規格書第 5 版 1-6）：每天 0 點的「$/日」為起點；當天支出往下扣、收入往上加，可為負數；隔天 0 點再同步。
+ * 例：起點 500，花 600 → −100。0 點前就先記好、日期是今天的那筆已含在起點裡，不重複扣。
+ */
+export function todayQuota(data: AppData, now: Date = new Date()): number {
+  return quotaStart(data, now) + netAddedSince(data, now);
 }
 
 /** 某一期的每一天（dayKey 陣列），日曆、曲線用 */

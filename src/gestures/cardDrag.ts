@@ -24,7 +24,8 @@ export type DropTarget =
 export interface CardDragOptions {
   /** 被拿起的帳戶 id */
   sourceId: () => string;
-  onTap: () => void;
+  /** target＝按下去的那個元素（4.1：分辨點到的是卡片上的「預」標） */
+  onTap: (target: EventTarget | null) => void;
   onLift: () => void;
   onHover: (t: DropTarget | null) => void;
   /** 放在有效目標上（已排除「放回原卡」） */
@@ -55,6 +56,7 @@ export function attachCardDrag(el: HTMLElement, opt: CardDragOptions): () => voi
   let phase: Phase = 'idle';
   let pointerId = -1;
   let x0 = 0, y0 = 0, t0 = 0;
+  let downTarget: EventTarget | null = null;
   let grabDx = 0, grabDy = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let ghost: HTMLElement | null = null;
@@ -186,6 +188,7 @@ export function attachCardDrag(el: HTMLElement, opt: CardDragOptions): () => voi
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (!e.isPrimary) return;
     phase = 'pressed';
+    downTarget = e.target;
     pointerId = lastPointer = e.pointerId;
     x0 = lastX = e.clientX;
     y0 = lastY = e.clientY;
@@ -223,7 +226,7 @@ export function attachCardDrag(el: HTMLElement, opt: CardDragOptions): () => voi
       reset();
       if (dt < GESTURE.tapMaxMs && moved <= GESTURE.moveTolerancePx && !clicksBlocked()) {
         blockClicks(GESTURE.afterDropCooldownMs);
-        opt.onTap();
+        opt.onTap(downTarget);
       }
     } else if (phase === 'lifted') {
       const t = pick(e.clientX, e.clientY);

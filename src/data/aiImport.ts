@@ -86,7 +86,7 @@ export function formatDoc(): string {
   - "invest"：${KIND_LABEL.invest}。要加 "subtype"："cash"＝待投入的錢（固定一個）、"holding"＝投資標的（例如 0050）
   - "saving"：${KIND_LABEL.saving}目標，可加 "target"（目標金額）
   - "other"：${KIND_LABEL.other}
-- 範本裡已經有悠遊卡、電子錢包、待投入、儲蓄、其他各一個帳戶，請保留（可以改名、改金額）。
+- 範本裡已經有電子卡、電子錢包、待投入、儲蓄、其他各一個帳戶，請保留（可以改名、改金額）。
 - 信用卡用 "bank"，餘額是負數（欠款）。
 - initialBalance：開始記帳那天之前的餘額，整數（元），可以是負數。算法見第 4 點。
 

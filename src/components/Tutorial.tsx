@@ -26,12 +26,12 @@ interface Step {
 const STEPS: Step[] = [
   { page: '首頁', coin: 'happy', title: '嗨，我是拖拖！', text: '拖拖記帳的記帳方式很簡單：大部分的事，用手指「拖」一下就好。我帶你看一圈，大概一分鐘。' },
   { page: '首頁', target: '.home-sum', coin: 'cool', title: '剩餘可用', text: '最大的數字是「這個月還能花多少」：一般帳戶加起來，先扣掉預算、還沒還朋友的錢（右邊小字）。下面是本月、今日的支出和收入。' },
-  { page: '首頁', target: '.sum-avg', coin: 'note', title: '平均每天能花多少', text: '剩餘可用 ÷ 離結算日（發薪日）還有幾天。照這個數字花，撐得到下次發薪。可以在設定裡關掉。' },
+  { page: '首頁', target: '.sum-avg', coin: 'note', title: '平均每天能花多少', text: '剩餘可用 ÷ 離結算日（發薪日）還有幾天。照這個數字花，撐得到下次發薪。右上的「今日額度」每天 0 點用它當起點，當天花錢往下扣、收錢往上加，可以變負數（變紅）。可以在設定裡關掉。' },
   { page: '首頁', target: '.quote-quick', coin: 'note', title: '記一筆', text: '最基本的記帳方法：按這裡，輸入金額、選分類就好。' },
   { page: '首頁', target: '.cards', coin: 'happy', title: '試試看：拖卡片記帳', text: '按住一張帳戶卡，拖到下面出現的「支出」放開，就會用這個帳戶記一筆支出。', tryIt: true },
   { page: '首頁', target: '.cards', coin: 'cool', title: '試試看：拖卡片轉帳', text: '把一張卡拖到另一張卡上放開，就是轉帳（例如從銀行領現金）。', tryIt: true },
-  { page: '首頁', target: '.balls', coin: 'love', title: '小帳戶', text: '悠遊卡、電子錢包、投資、儲蓄、其他。點進去可以儲值、記投資、存錢到目標。卡片也可以拖到球上＝轉帳過去。' },
-  { page: '首頁', target: '.bottom-nav', coin: 'note', title: '其他頁面', text: '左右滑或點下面切換：待辦（預算、報帳、朋友先付）、統計（花在哪裡）、明細（每一筆紀錄，可搜尋、修改）、設定。' },
+  { page: '首頁', target: '.balls', coin: 'love', title: '小帳戶', text: '電子卡、電子錢包、投資、儲蓄、其他。點進去可以儲值、記投資、存錢到目標。卡片也可以拖到球上＝轉帳過去。' },
+  { page: '首頁', target: '.bottom-nav', coin: 'note', title: '其他頁面', text: '左右滑或點下面切換：待辦（預算、報帳、先付、先欠，右下有「記一筆」）、統計（花在哪裡、花費進度）、明細（每一筆紀錄，可用帳戶、月份、分類、類型、搜尋篩選）、設定。預算過了日子還沒付就是逾期，會標紅。' },
   { page: '設定', target: '[data-tour="settle"]', coin: 'shock', title: '先設好結算日', text: '結算日＝每個月重新開始算的那天，通常是發薪日。設好了，剩餘可用和平均每天才會準。' },
   { page: '首頁', coin: 'love', title: '準備好了嗎？', text: '現在看到的是範例資料。可以清空開始記自己的；用過別的記帳 App，也可以交給你常用的 AI（ChatGPT、Gemini、Claude…）轉成拖拖記帳的格式搬過來。', last: true },
 ];

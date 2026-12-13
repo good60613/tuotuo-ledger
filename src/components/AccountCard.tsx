@@ -9,7 +9,7 @@ interface Props {
   balance: number;
   /** 這個帳戶未付的預算合計（0＝不顯示） */
   budget?: number;
-  onTap: (acc: Account) => void;
+  onTap: (acc: Account, target?: EventTarget | null) => void;
   onLift: (acc: Account) => void;
   onHover: (t: DropTarget | null) => void;
   onDrop: (acc: Account, t: DropTarget) => void;
@@ -25,7 +25,7 @@ export function AccountCard(p: Props) {
   useEffect(() => {
     return attachCardDrag(ref.current!, {
       sourceId: () => latest.current.account.id,
-      onTap: () => latest.current.onTap(latest.current.account),
+      onTap: (target) => latest.current.onTap(latest.current.account, target),
       onLift: () => latest.current.onLift(latest.current.account),
       onHover: (t) => latest.current.onHover(t),
       onDrop: (t) => latest.current.onDrop(latest.current.account, t),
