@@ -73,9 +73,9 @@ afterEach(() => {
 });
 
 describe('UI_STYLES', () => {
-  it('有 5 種風格，id 不重複，說明不超過 12 字', () => {
-    expect(IDS).toEqual(['glass', 'flat', 'paper', 'pixel', 'liquid']);
-    expect(new Set(IDS).size).toBe(5);
+  it('有 4 種風格，id 不重複，說明不超過 12 字', () => {
+    expect(IDS).toEqual(['glass', 'flat', 'paper', 'pixel']);
+    expect(new Set(IDS).size).toBe(4);
     for (const s of UI_STYLES) {
       expect(s.label.length).toBeGreaterThan(0);
       expect(s.desc.length).toBeLessThanOrEqual(12);
@@ -93,14 +93,19 @@ describe('applyUiStyle', () => {
     }
   });
 
-  it('只有 Liquid Glass 打開即時模糊（glass-blur）', () => {
-    applyUiStyle('liquid');
-    expect(dom.classes.has('glass-blur')).toBe(true);
+  it('只有預設（glass）打開 4 處即時模糊（glass-blur），其他風格全關', () => {
     for (const id of ['glass', 'flat', 'paper', 'pixel'] as UiStyleId[]) {
       applyUiStyle(id);
-      expect(dom.classes.has('glass-blur')).toBe(liveBlurFor(id));
-      expect(liveBlurFor(id)).toBe(false);
+      expect(dom.classes.has('glass-blur')).toBe(id === 'glass');
+      expect(liveBlurFor(id)).toBe(id === 'glass');
     }
+  });
+
+  it('舊設定存的 liquid（已移除）自動當成預設', () => {
+    expect(normalizeUiStyle('liquid')).toBe('glass');
+    expect(styleOf({ uiStyle: 'liquid' as unknown as UiStyleId })).toBe('glass');
+    expect(applyUiStyle('liquid')).toBe('glass');
+    expect(dom.root.dataset.style).toBe('glass');
   });
 
   it('非法值一律退回 glass', () => {
@@ -148,15 +153,18 @@ describe('applyUiStyle', () => {
 
 describe('applyCachedUiStyle', () => {
   it('開機先套上次存的風格；沒存或亂值＝glass', () => {
-    installStorage({ 'tt-ui-style': 'liquid' });
-    expect(applyCachedUiStyle()).toBe('liquid');
-    expect(dom.root.dataset.style).toBe('liquid');
+    installStorage({ 'tt-ui-style': 'liquid' }); // 舊版留下的快取
+    expect(applyCachedUiStyle()).toBe('glass');
+    expect(dom.root.dataset.style).toBe('glass');
     expect(dom.classes.has('glass-blur')).toBe(true);
+    installStorage({ 'tt-ui-style': 'pixel' });
+    expect(applyCachedUiStyle()).toBe('pixel');
+    expect(dom.classes.has('glass-blur')).toBe(false);
     installStorage({ 'tt-ui-style': 'bogus' });
     expect(applyCachedUiStyle()).toBe('glass');
     installStorage();
     expect(applyCachedUiStyle()).toBe('glass');
-    expect(dom.classes.has('glass-blur')).toBe(false);
+    expect(dom.classes.has('glass-blur')).toBe(true);
   });
 });
 
@@ -244,7 +252,7 @@ describe('備份與設定', () => {
 describe('dev 預覽網址', () => {
   it('只認得合法的 style／theme', () => {
     expect(parseDevPreview('?style=pixel&theme=dark')).toEqual({ style: 'pixel', theme: 'dark' });
-    expect(parseDevPreview('?style=liquid')).toEqual({ style: 'liquid' });
+    expect(parseDevPreview('?style=liquid')).toEqual({});
     expect(parseDevPreview('?theme=light')).toEqual({ theme: 'light' });
     expect(parseDevPreview('?style=nope&theme=purple')).toEqual({});
     expect(parseDevPreview('')).toEqual({});

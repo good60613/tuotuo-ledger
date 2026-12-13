@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 describe('STYLE_MOTION', () => {
-  it('五種風格都有，欄位完整', () => {
+  it('四種風格都有，欄位完整', () => {
     expect(Object.keys(STYLE_MOTION).sort()).toEqual([...IDS].sort());
     for (const id of IDS) {
       const m = STYLE_MOTION[id];
@@ -24,15 +24,16 @@ describe('STYLE_MOTION', () => {
     }
   });
 
-  it('各風格的個性：flat 比 glass 短、paper／liquid 比 glass 長、pixel 用 steps()', () => {
+  it('各風格的個性：flat 比 glass 短、paper 比 glass 長、pixel 用 steps()', () => {
     expect(STYLE_MOTION.flat.pushMs).toBeLessThan(STYLE_MOTION.glass.pushMs);
     expect(STYLE_MOTION.paper.pushMs).toBeGreaterThan(STYLE_MOTION.glass.pushMs);
-    expect(STYLE_MOTION.liquid.pushMs).toBeGreaterThan(STYLE_MOTION.paper.pushMs);
     expect(STYLE_MOTION.pixel.pushEase).toMatch(/^steps\(8/);
     // 3.3 實測：換頁用階梯會像掉格，像素的換頁要維持平滑
     expect(STYLE_MOTION.pixel.pageEase).not.toMatch(/^steps/);
-    expect(STYLE_MOTION.liquid.sheetInEase).toBe('cubic-bezier(.34, 1.56, .64, 1)');
-    expect(STYLE_MOTION.liquid.dialogScale).toBeCloseTo(0.92);
+    // 4.2 流動感：展開／換頁的起始值
+    expect(STYLE_MOTION.glass.entryScale).toBeCloseTo(0.85);
+    expect(STYLE_MOTION.glass.pageScale).toBeCloseTo(0.97);
+    expect(STYLE_MOTION.flat.entryRadiusPx).toBe(0);
   });
 
   it('毛玻璃的換頁時間沿用 config 的 PAGER.animMs', () => {
@@ -51,10 +52,12 @@ describe('減少動態', () => {
       const m = resolveMotion(id, true);
       for (const k of MS_KEYS) expect(m[k]).toBe(0);
       expect(m.shiftPx).toBe(0);
+      expect(m.entryScale).toBe(1);
+      expect(m.pageScale).toBe(1);
     }
   });
   it('沒開減少動態時回傳原值', () => {
-    expect(resolveMotion('liquid', false)).toEqual(STYLE_MOTION.liquid);
+    expect(resolveMotion('paper', false)).toEqual(STYLE_MOTION.paper);
   });
   it('系統開了 prefers-reduced-motion：resolveMotion 預設讀到並回 0ms', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
@@ -67,7 +70,7 @@ describe('ghostOut／applyMotionVars 在沒有 DOM 的環境', () => {
     expect(() => ghostOut(null, 'sub')).not.toThrow();
     expect(ghostOut(null, 'sheet')).toBeNull();
     expect(ghostOut({} as Element, 'dialog')).toBeNull();
-    expect(() => applyMotionVars('liquid')).not.toThrow();
+    expect(() => applyMotionVars('paper')).not.toThrow();
   });
 });
 
@@ -140,9 +143,9 @@ describe('applyMotionVars（假 document）', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     applyMotionVars('glass');
     const glassPush = props.get('--mo-push-ms');
-    applyMotionVars('liquid');
+    applyMotionVars('paper');
     expect(props.get('--mo-push-ms')).not.toBe(glassPush);
-    expect(props.get('--mo-sheet-in-ease')).toBe('cubic-bezier(.34, 1.56, .64, 1)');
+    expect(props.get('--mo-entry-scale')).toBe('0.9');
     for (const k of ['page-ms', 'page-ease', 'push-ms', 'push-ease', 'pop-ms', 'sheet-in-ms', 'sheet-out-ms', 'dialog-in-ms', 'dialog-out-ms', 'backdrop-ms', 'press-ms']) {
       expect(props.has('--mo-' + k), k).toBe(true);
     }
@@ -173,5 +176,27 @@ describe('開啟動畫淡出時機', () => {
   it('沒有 document 時 runSplash 不丟錯', async () => {
     const { runSplash } = await import('../src/splash');
     expect(() => runSplash()).not.toThrow();
+  });
+});
+
+// 4.2：記一筆展開起點、圖示動畫、捲動淡出（純函式）
+import { entryOriginFor, ENTRY_ORIGIN, popFrames, edgeFadeFor } from '../src/motion';
+describe('4.2 流動效果純函式', () => {
+  const rect = { left: 0, top: 0, width: 400, height: 800 };
+  it('展開起點：最近點過按鈕＝按鈕中心；太久以前或沒有＝右下角', () => {
+    expect(entryOriginFor(rect, { x: 120, y: 700, t: 1000 }, 1500)).toBe('120px 700px');
+    expect(entryOriginFor(rect, { x: 120, y: 700, t: 0 }, ENTRY_ORIGIN.staleMs + 10)).toBe('352px 736px');
+    expect(entryOriginFor(rect, null, 0)).toBe('352px 736px');
+  });
+  it('圖示動畫：扁平是 scale 1→.9→1.05→1，其他都有 keyframes', () => {
+    const f = popFrames('flat');
+    expect(f.map((k) => k.transform)).toEqual(['scale(1)', 'scale(.9)', 'scale(1.05)', 'scale(1)']);
+    for (const k of ['wiggle', 'hop', 'dash', 'pulse', 'bounce'] as const) expect(popFrames(k).length).toBeGreaterThan(2);
+  });
+  it('捲動淡出：沒溢出不加；到頂只淡下緣、中間兩側都淡、到底只淡上緣', () => {
+    expect(edgeFadeFor(0, 500, 500, 16)).toBeNull();
+    expect(edgeFadeFor(0, 500, 900, 16)).toEqual({ ft: 0, fb: 16 });
+    expect(edgeFadeFor(200, 500, 900, 16)).toEqual({ ft: 16, fb: 16 });
+    expect(edgeFadeFor(400, 500, 900, 16)).toEqual({ ft: 16, fb: 0 });
   });
 });

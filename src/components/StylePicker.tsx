@@ -1,20 +1,19 @@
-// 3.3 設定頁的「風格」選擇：5 張小卡，每張上方是用該風格色彩／形狀畫的迷你預覽（純 CSS，不依賴目前套用的風格）
+// 3.3 設定頁的「風格」選擇：4 張小卡，每張上方是用該風格色彩／形狀畫的迷你預覽（純 CSS，不依賴目前套用的風格）
 import { UI_STYLES, type UiStyleId } from '../uiStyle';
 import { paletteFor, type ThemeName } from '../theme';
 
 /** 迷你預覽的形狀：卡片圓角、按鈕圓角、邊框、陰影（寫死在這裡，不吃 CSS 的風格規則） */
 const SHAPE: Record<UiStyleId, { card: number; btn: number; bw: number; dash?: boolean; shadow: (ink: string) => string; blur?: boolean }> = {
-  glass: { card: 10, btn: 8, bw: 1, shadow: () => '0 3px 8px rgba(30,90,110,.18)', blur: true },
+  glass: { card: 14, btn: 10, bw: 1, shadow: () => '0 6px 16px rgba(30,90,110,.14)' },
   flat: { card: 6, btn: 5, bw: 1, shadow: () => 'none' },
   paper: { card: 3, btn: 3, bw: 1, dash: true, shadow: () => '1px 2px 2px rgba(80,55,20,.18)' },
   pixel: { card: 0, btn: 0, bw: 2, shadow: (ink) => `3px 3px 0 ${ink}` },
-  liquid: { card: 13, btn: 99, bw: 1, shadow: () => '0 5px 12px rgba(80,110,255,.30), inset 0 1px 0 rgba(255,255,255,.9)', blur: true },
 };
 
 function Preview({ id, theme }: { id: UiStyleId; theme: ThemeName }) {
   const p = paletteFor(theme, id);
   const sh = SHAPE[id];
-  const glassy = id === 'glass' || id === 'liquid';
+  const glassy = id === 'glass';
   const ink = id === 'pixel' ? p.text : p['border-strong'];
   const border = `${sh.bw}px ${sh.dash ? 'dashed' : 'solid'} ${id === 'pixel' ? p.text : id === 'paper' ? p['border-strong'] : id === 'flat' ? p.line : p.gbd}`;
   const bg = glassy
@@ -39,7 +38,7 @@ function Preview({ id, theme }: { id: UiStyleId; theme: ThemeName }) {
           background: p.accent,
           borderRadius: `${sh.btn}px`,
           border: id === 'pixel' ? `2px solid ${p.text}` : 'none',
-          boxShadow: id === 'pixel' ? `2px 2px 0 ${p.text}` : id === 'liquid' ? `0 3px 8px ${p.glow}` : 'none',
+          boxShadow: id === 'pixel' ? `2px 2px 0 ${p.text}` : 'none',
         }}
       />
     </span>

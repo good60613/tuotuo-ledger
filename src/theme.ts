@@ -236,38 +236,6 @@ export const STYLE_PALETTE: Record<UiStyleId, { light: StylePatch; dark: StylePa
       'cat-study': '#8c9bff', 'cat-health': '#ff5c6c', 'cat-digital': '#3de0e0', 'cat-other': '#a8a3cc',
     },
   },
-
-  // Liquid Glass（仿 iOS 26）：偏藍紫的冷色底、半透明材質、帶色光影；背景光暈更鮮明
-  liquid: {
-    light: {
-      bg: '#e8f0fc', card: '#ffffff', field: '#ffffff', text: '#14213d', muted: '#55627a', faint: '#7f8ba2',
-      line: '#d8e2f4', 'border-strong': '#b3c2de',
-      accent: '#0b6fe6', 'on-accent': '#ffffff', 'accent-soft': '#e0edff', 'accent-fill': '#cbe0ff', 'accent-dim': '#a3c4f0',
-      gbg: 'rgba(255,255,255,.40)', gbd: 'rgba(255,255,255,.75)', gsh: '0 10px 30px rgba(70,100,255,.20)',
-      ghi: 'inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.35)',
-      'glow-a': '#6ec6ff', 'glow-b': '#c58cff', glow: 'rgba(60,110,255,.40)', chip: 'rgba(11,111,230,.14)',
-      'fill-soft': '#e3eaf7', 'key-alt': '#f3f7fd', 'key-press': '#dbe5f6',
-    },
-    dark: {
-      bg: '#0b1020', card: '#1a2036', field: '#1f2640', text: '#eef2ff', muted: '#a3adc9', faint: '#7d88a8',
-      line: '#2a3354', 'border-strong': '#44507a',
-      accent: '#6ea8ff', 'on-accent': '#07122b', 'accent-soft': '#1c2c52', 'accent-fill': '#27407a', 'accent-dim': '#3e5fa5',
-      expense: '#ff7a85', 'expense-soft': '#3a1f2c', income: '#4fe0aa', 'income-soft': '#143a34',
-      transfer: '#b0a2ff', 'transfer-soft': '#2a2756', reimb: '#ffb54d', 'reimb-soft': '#3a2f1c',
-      budget: '#62c4ff', 'budget-soft': '#16304a', 'on-color': '#08101f',
-      advance: '#4fe0e8', 'advance-soft': '#143a40', owed: '#ff8fd0', 'owed-soft': '#3a1f3c',
-      'notice-bg': '#3a3320', 'notice-text': '#ffd98a', 'fill-soft': '#252d4a', 'overlay-soft': 'rgba(255,255,255,.14)',
-      key: '#1f2744', 'key-alt': '#252e50', 'key-press': '#313c66',
-      inverse: '#2a3558', 'on-inverse': '#f1f4ff', 'inverse-accent': '#9cc2ff', 'inverse-line': 'rgba(160,190,255,.5)',
-      backdrop: 'rgba(3,6,18,.62)',
-      'chart-grid': '#1f2842', 'chart-axis': '#44507a', 'chart-track': '#242d4a', pin: '#ffd166',
-      'pal-1': '#6ea8ff', 'pal-2': '#ff8a6a', 'pal-3': '#4fe0aa', 'pal-4': '#b98aff', 'pal-5': '#ffd166', 'pal-6': '#98a2c0',
-      gbg: 'rgba(255,255,255,.08)', gbd: 'rgba(255,255,255,.24)', gsh: '0 10px 34px rgba(90,110,255,.30)',
-      ghi: 'inset 0 1px 0 rgba(255,255,255,.42), inset 0 0 0 1px rgba(255,255,255,.08)',
-      'glow-a': '#3b6dff', 'glow-b': '#a24dff', glow: 'rgba(110,168,255,.45)', chip: 'rgba(110,168,255,.18)',
-      'cap-owed': '#ffb070', 'cap-owed-soft': '#3a2a1c',
-    },
-  },
 };
 
 /** 實際套用的色票＝基底（亮／暗／warm）＋風格微調（warm 沒有風格版本，借亮色那份） */

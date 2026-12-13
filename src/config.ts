@@ -145,7 +145,7 @@ export const HOME = {
   ballPx: 54,
   /** 剩餘可用大卡 */
   /** avgPx：2.6「平均／日」金額字級（放在剩餘可用與右側小字欄之間） */
-  sum: { bigPx: 36, labelPx: 12, rowPx: 15, avgPx: 20 },
+  sum: { bigPx: 44, labelPx: 12, rowPx: 15, avgPx: 20 },
   /** 拿起卡片時，最下面「支出／收入」放置區的最小高度（螢幕太矮時仍要出現） */
   dropZoneMinPx: 96,
   /** 拿起時放置區上緣提示字那一行的高度 */
@@ -280,14 +280,22 @@ export const ACCOUNT_ICON = {
 export const GLASS = {
   blurPx: 18,
   saturatePct: 160,
-  /** 底部導覽列 */
-  navBlurPx: 22,
-  navSaturatePct: 170,
+  /** 底部導覽列（模糊半徑不要超過 20，中低階手機才順） */
+  navBlurPx: 18,
+  navSaturatePct: 160,
   /**
-   * 即時背景模糊（backdrop-filter）。2.1.1 起預設關：玻璃後面只有平滑的背景光暈，模糊後幾乎看不出差別，
-   * 但每個玻璃元素每一格都要重算模糊，換頁、捲動時最吃效能。設 true 才開。
+   * 4.2 起：即時背景模糊（backdrop-filter）只在「預設風格」的 4 處開（底部導覽列、記一筆浮動鈕、吸頂資訊列、圖表提示泡泡），
+   * 其他卡片一律不模糊（大圓角＋柔和陰影＋高不透明底）；簡約扁平、手帳、像素全關。設定的「毛玻璃」關掉時 4 處也關。
    */
-  liveBlur: false,
+  /** 4 處模糊元素的底色不透明度（%）：越高越不吃背景、也越不怕文字透出來 */
+  barOpacityPct: 72,
+  /** 卡片（不模糊）的底色不透明度（%）、圓角（px） */
+  cardOpacityPct: 90,
+  cardRadiusPx: 22,
+  /** 卡片柔和陰影：垂直位移、模糊範圍（px）、透明度（%） */
+  cardShadowY: 10, cardShadowBlur: 32, cardShadowPct: 10,
+  /** 捲動區上下緣內容淡出的高度（px，約 12–20） */
+  edgeFadePx: 16,
   /** 背景光暈（radial-gradient）濃度，0～100 */
   glowPct: 55,
 } as const;
@@ -472,4 +480,14 @@ export const CLOUD = {
   staleDays: 3,
   /** 授權快過期前這麼久就當作過期（避免傳到一半失效） */
   tokenSkewMs: 2 * 60 * 1000,
+} as const;
+
+/** 4.2 Lottie 點擊動畫（見 components/LottieIcon.tsx） */
+export const LOTTIE = {
+  /** App 開好後等多久才在閒置時預先載入播放器與動畫檔（毫秒）；不影響啟動 */
+  prefetchDelayMs: 3000,
+  /** 簡約扁平／減少動態效果時的 CSS 彈一下（毫秒） */
+  popMs: 260,
+  /** 動畫最長多久一定換回靜態圖示（毫秒；動畫本身約 0.7 秒） */
+  maxMs: 1500,
 } as const;

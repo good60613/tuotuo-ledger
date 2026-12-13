@@ -129,6 +129,7 @@ import { allBalances } from '../data/calc';
 import { accountName, accountsOfKind, bankAccounts, categoriesOf } from '../selectors';
 import { ACCOUNT_KIND_ICON } from '../icons';
 import LUCIDE_LICENSE from '../../LICENSE-lucide.txt?raw';
+import LOTTIE_LICENSE from '../../LICENSE-lottie-web.txt?raw';
 import { applySettingsImport, checkSettingsImport, exportJson, readBackup, saveBackupFile, type SettingsImportMapping } from '../data/backup';
 import { sampleData, blankData } from '../data/seed';
 import { clearRecords } from '../data/reset';
@@ -517,8 +518,8 @@ export function SettingsPage() {
                 setSetting({ uiStyle: id });
               }}
             />
-            {(styleOf(d.settings) === 'glass' || styleOf(d.settings) === 'liquid') && (
-              <Row label="毛玻璃" note="關閉讓手機更順，開啟畫面更有質感">
+            {styleOf(d.settings) === 'glass' && (
+              <Row label="毛玻璃" note="只用在導覽列、記一筆鈕等 4 處；關閉讓手機更順">
                 <OnOff on={glassOn(d.settings)} onChange={(on) => setSetting({ glass: on })} />
               </Row>
             )}
@@ -866,7 +867,7 @@ export function SettingsPage() {
       {view === 'menu' && (
         <button class="setting-row license-row" onClick={() => setSheet({ k: 'license' })}>
           <span>開放原始碼授權</span>
-          <span class="muted">Lucide ›</span>
+          <span class="muted">Lucide、lottie-web ›</span>
         </button>
       )}
 
@@ -900,6 +901,9 @@ export function SettingsPage() {
         <Sheet title="開放原始碼授權" onClose={() => setSheet(null)}>
           <p class="muted small">圖示來自 Lucide（ISC 授權）。</p>
           <pre class="license-text">{LUCIDE_LICENSE}</pre>
+          {/* 4.2 */}
+          <p class="muted small">點擊動畫播放器：lottie-web（MIT 授權）。記一筆、統計、待辦、明細的動畫是拖拖自己做的。</p>
+          <pre class="license-text">{LOTTIE_LICENSE}</pre>
         </Sheet>
       )}
       {sheet?.k === 'whatsNew' && (

@@ -24,6 +24,7 @@ export function Icon({ name, size = ICON.size, class: cls }: { name: string; siz
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
+      data-ic={name}
       dangerouslySetInnerHTML={{ __html: inner }}
     />
   );

@@ -190,7 +190,7 @@ export interface Settings {
   tutorial?: 'pending' | 'done';
   /** 3.3 開機自動檢查更新：缺值＝開啟，只有 false 才關。判斷一律 `autoUpdateCheck === false`。舊資料、舊備份不用升版 */
   autoUpdateCheck?: boolean;
-  /** 3.3 UI 風格（毛玻璃／簡約扁平／手帳紙本／像素復古／Liquid Glass）；缺值或不認得的值＝'glass'（現行外觀）。與亮暗色獨立。舊資料、舊備份不用升版 */
+  /** 3.3 UI 風格（毛玻璃／簡約扁平／手帳紙本／像素風；舊資料若存 liquid 也當預設）；缺值或不認得的值＝'glass'（現行外觀）。與亮暗色獨立。舊資料、舊備份不用升版 */
   uiStyle?: UiStyleId;
   /** 3.6 記帳頁選帳戶的排法：'grid'＝方塊（一排兩格）；缺值＝條列。判斷一律用 features.ts 的 accountGrid() */
   accountLayout?: 'list' | 'grid';
@@ -203,7 +203,7 @@ export interface Settings {
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 /** UI 風格 id（見 src/uiStyle.ts） */
-export type UiStyleId = 'glass' | 'flat' | 'paper' | 'pixel' | 'liquid';
+export type UiStyleId = 'glass' | 'flat' | 'paper' | 'pixel';
 
 /** 3.6.2「定期」的種類：charge＝定期扣款（扣款日前一天建預算，每期各一筆）、budget＝定期預算（設定日當天建，同一條最多一筆未付） */
 export type RecurringKind = 'charge' | 'budget';

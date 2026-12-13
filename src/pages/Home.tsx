@@ -19,6 +19,7 @@ import { tapCounter, quoteEgg } from '../eggs';
 import { coinSrc, resolveCoin, type CoinPick } from '../coins';
 import { HOME, HOME_SUM, BOTTOM_BAR, DAILY_QUOTA, EGG } from '../config';
 import { Icon } from '../components/Icon';
+import { LottieIcon } from '../components/LottieIcon';
 import { AmountFlash } from '../components/AmountFlash';
 import { CloudBar } from '../components/CloudBar';
 import { openRing, ringOpen, type Ring } from '../gestures/ring';
@@ -50,6 +51,8 @@ export function HomePage() {
   const m = totals(d, { period: periodKey(now, d.settings.settleDay) });
   const t = totals(d, { day: dayKey(now) });
   const [lifted, setLifted] = useState<Account | null>(null);
+  /** 4.2 首頁「記一筆」的 Lottie 點擊動畫 */
+  const [addPlay, setAddPlay] = useState(0);
   /** 2.4：拿起的是小帳戶球（只能放到紀錄上）；lifted 是那顆球的預設帳戶（可能沒有） */
   const [liftBall, setLiftBall] = useState<string | null>(null);
   const [hover, setHover] = useState<DropTarget | null>(null);
@@ -639,8 +642,8 @@ export function HomePage() {
                 <img class="quote-logo" src={coinSrc(resolveCoin(d.settings.coinHome as CoinPick | undefined, quote.mood))} alt="" />
                 <span class="quote-text">{quote.text}</span>
               </button>
-              <button class="quote-quick" onClick={() => quickEntry(null)}>
-                <Icon name="plus" size={16} /> 記一筆
+              <button class="quote-quick" onPointerDown={() => setAddPlay((n) => n + 1)} onClick={() => quickEntry(null)}>
+                <LottieIcon name="fab-add" icon="plus" size={16} play={addPlay} /> 記一筆
               </button>
             </div>
           )}
