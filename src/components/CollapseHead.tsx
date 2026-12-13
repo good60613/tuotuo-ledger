@@ -46,12 +46,15 @@ export function CollapseHead({
   }, []);
   return (
     <div ref={ref} class={`collapse-head${on ? ' on' : ''}`} aria-hidden={!on} style={{ '--ch-ms': COLLAPSE_HEAD.animMs + 'ms' }}>
-      <div class={`collapse-bar glass${solid ? ' solid' : ''}`}>
-        <span>{label}支出 <b class="expense">{money(expense)}</b></span>
-        {middle != null && <span class="collapse-mid">{middle}</span>}
-        <span>{label}收入 <b class="income">{money(income)}</b></span>
+      {/* 4.1.1 below 跟支出／收入放在同一塊（兩行），中間不留縫 */}
+      <div class={`collapse-bar glass${solid ? ' solid' : ''}${below != null ? ' two-row' : ''}`}>
+        <div class="collapse-row">
+          <span>{label}支出 <b class="expense">{money(expense)}</b></span>
+          {middle != null && <span class="collapse-mid">{middle}</span>}
+          <span>{label}收入 <b class="income">{money(income)}</b></span>
+        </div>
+        {below != null && <div class="collapse-below">{below}</div>}
       </div>
-      {below != null && <div class={`collapse-below${solid ? ' solid' : ''}`}>{below}</div>}
     </div>
   );
 }

@@ -3,7 +3,6 @@ import { PageLayout } from '../components/PageLayout';
 import { useAppState, setState, openOverlay, showToast, jumpPage, TODO_PAGE, pageIndex, getState, updateData } from '../store';
 import { touchesAccount, allBalances, spendableTotal, totals, periodKey, dayKey, pendingBudgetByAccount, pendingBudgetTotal, pendingOwedTotal, dailyAllowance, todayQuota } from '../data/calc';
 import { dailyAvgOn } from '../features';
-import { overdueCount } from '../data/budget';
 import { bankAccounts, accountName } from '../selectors';
 import { ballDropTarget, OpError } from '../data/ops';
 import { canReassign, reassignAccount, restoreTxs, shownAccountId } from '../data/reassign';
@@ -46,7 +45,6 @@ export function HomePage() {
   const bal = allBalances(d);
   const budgetBy = pendingBudgetByAccount(d);
   const budgetSum = pendingBudgetTotal(d);
-  const overdue = overdueCount(d);
   const owedSum = pendingOwedTotal(d);
   const now = new Date();
   const m = totals(d, { period: periodKey(now, d.settings.settleDay) });
@@ -409,8 +407,6 @@ export function HomePage() {
       label: '預算',
       amount: budgetSum,
       tone: 'budget',
-      extra: overdue > 0 ? `（${overdue} 筆逾期）` : undefined,
-      extraWarn: true,
       onClick: () => {
         setState({ todoTab: 'budget' });
         jumpPage(TODO_PAGE);

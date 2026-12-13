@@ -31,7 +31,7 @@ const STEPS: Step[] = [
   { page: '首頁', target: '.cards', coin: 'happy', title: '試試看：拖卡片記帳', text: '按住一張帳戶卡，拖到下面出現的「支出」放開，就會用這個帳戶記一筆支出。', tryIt: true },
   { page: '首頁', target: '.cards', coin: 'cool', title: '試試看：拖卡片轉帳', text: '把一張卡拖到另一張卡上放開，就是轉帳（例如從銀行領現金）。', tryIt: true },
   { page: '首頁', target: '.balls', coin: 'love', title: '小帳戶', text: '電子卡、電子錢包、投資、儲蓄、其他。點進去可以儲值、記投資、存錢到目標。卡片也可以拖到球上＝轉帳過去。' },
-  { page: '首頁', target: '.bottom-nav', coin: 'note', title: '其他頁面', text: '左右滑或點下面切換：待辦（預算、報帳、先付、先欠，右下有「記一筆」）、統計（花在哪裡、花費進度）、明細（每一筆紀錄，可用帳戶、月份、分類、類型、搜尋篩選）、設定。預算過了日子還沒付就是逾期，會標紅。' },
+  { page: '首頁', target: '.bottom-nav', coin: 'note', title: '其他頁面', text: '左右滑或點下面切換：待辦（預算、報帳、先付、先欠，右下有「記一筆」）、統計（花在哪裡、花費進度）、明細（每一筆紀錄，可用帳戶、月份、分類、類型、搜尋篩選）、設定。' },
   { page: '設定', target: '[data-tour="settle"]', coin: 'shock', title: '先設好結算日', text: '結算日＝每個月重新開始算的那天，通常是發薪日。設好了，剩餘可用和平均每天才會準。' },
   { page: '首頁', coin: 'love', title: '準備好了嗎？', text: '現在看到的是範例資料。可以清空開始記自己的；用過別的記帳 App，也可以交給你常用的 AI（ChatGPT、Gemini、Claude…）轉成拖拖記帳的格式搬過來。', last: true },
 ];

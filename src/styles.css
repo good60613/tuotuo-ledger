@@ -1252,21 +1252,21 @@ html[data-theme="dark"] .cloud-bar.stale { background: #3a2a16; border-color: #b
 /* 吸頂小條：中間欄、下方一小行、底色不透明 */
 .collapse-bar .collapse-mid { font-size: 12px; }
 .collapse-bar .collapse-mid b { font-size: 13px; margin-left: 2px; color: var(--text); }
-.collapse-below {
-  position: absolute; left: 0; right: 0; top: 46px; height: 26px; border-radius: 13px;
-  display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); white-space: nowrap;
-  background: color-mix(in srgb, var(--card) 88%, transparent);
-  opacity: 0; transform: translateY(-8px); visibility: hidden; pointer-events: none;
-  transition: opacity var(--ch-ms) ease, transform var(--ch-ms) ease, visibility 0s linear var(--ch-ms);
-}
-.collapse-head.on .collapse-below { opacity: 1; transform: none; visibility: visible; transition: opacity var(--ch-ms) ease, transform var(--ch-ms) ease; }
-html .collapse-bar.glass.solid, html .collapse-below.solid { background: var(--card) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* 4.1.1 吸頂第二行（例如統計的「連續記帳 N 天」）：跟支出／收入同一塊，不再分開浮著 */
+.collapse-row { display: flex; align-items: center; justify-content: space-around; width: 100%; }
+.collapse-bar.two-row { height: auto; flex-direction: column; justify-content: center; gap: 2px; padding: 7px 0 6px; }
+.collapse-below { font-size: 12px; color: var(--muted); white-space: nowrap; line-height: 1.3; }
+html .collapse-bar.glass.solid { background: var(--card) !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .22); } /* 4.1.1 下緣一點陰影 */
 /* 明細上方 month-sum 中間的結算日 */
 .month-mid { display: flex; flex-direction: column; justify-content: center; }
 .month-mid .amt-sub { font-size: 16px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* 待辦頁：總額吸頂（底色不透明）、右下記一筆 */
 .todo { position: relative; }
-.todo-total { position: sticky; top: 0; z-index: 4; background: var(--bg); padding-bottom: 4px; }
+/* 4.1.1 待辦總金額：不要白底塊，融進背景；數字放大 */
+.todo-total { position: sticky; top: 0; z-index: 4; background: none; padding-bottom: 4px; }
+.todo-total .amt-mid { font-size: 30px; }
+/* 4.1.1 清單底部留空間：最後一筆停在右下「記一筆」上方（跟明細一樣） */
+.todo-tab.reimb .todo-list, .todo-tab.advance .todo-list, .todo-tab.owed .todo-list, .todo-tab.budget .todo-list { padding-bottom: 64px; }
 .todo .fab.todo-fab { position: absolute; right: 16px; bottom: calc(var(--bar-h) + var(--bar-gap) * 2 + 104px); margin: 0; width: 50px; height: 50px; z-index: 5; }
 /* 預算逾期標紅 */
 .tx-card.overdue { border-color: var(--expense); box-shadow: inset 3px 0 0 var(--expense); }
@@ -1286,3 +1286,8 @@ html .collapse-bar.glass.solid, html .collapse-below.solid { background: var(--c
 /* 明細紀錄區右上的設定齒輪 */
 .tl-tools { display: flex; justify-content: flex-end; margin: 4px 0 -4px; }
 .set-group-title { margin: 18px 4px 6px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .05em; } /* 4.1 設定的大分組標題 */
+/* 4.1.1 圖表按住左右滑看數字 */
+.chart-scrub { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.scrub-line { position: absolute; top: 4px; bottom: 18px; width: 0; border-left: 1px solid var(--text); opacity: .45; pointer-events: none; }
+.scrub-tip { position: absolute; top: -6px; width: 140px; padding: 5px 8px; border-radius: 10px; background: var(--card); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); font-size: 12px; line-height: 1.35; display: flex; flex-direction: column; pointer-events: none; z-index: 2; font-variant-numeric: tabular-nums; }
+.scrub-tip b { font-size: 12px; }

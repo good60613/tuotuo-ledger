@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon';
 import { useEffect, useState } from 'preact/hooks';
 import { useAppState, getState, updateData, showToast, ask, PAGES } from '../store';
 import { useBackLayer } from '../backNav';
-import { markBudgetPaid, revertBudgetPaid, isOverdueBudget, pendingBudgets, paidBudgets, BudgetError } from '../data/budget';
+import { markBudgetPaid, revertBudgetPaid, pendingBudgets, paidBudgets, BudgetError } from '../data/budget';
 import type { Transaction } from '../data/types';
 import { accountName, categoryOf } from '../selectors';
 import { TxList } from '../components/TxList';
@@ -32,8 +32,6 @@ export function BudgetTab({ onBar }: { onBar?: (on: boolean) => void }) {
 
   const pending = pendingBudgets(d);
   const paid = paidBudgets(d);
-  const now = new Date();
-  const overdue = pending.filter((t) => isOverdueBudget(t, d.settings.settleDay, now)).length;
   const pendingTotal = pending.reduce((a, t) => a + t.amount, 0);
   const paidTotal = paid.reduce((a, t) => a + paidAmount(d.transactions, t), 0);
   const selected = sel.filter((id) => pending.some((t) => t.id === id));
@@ -64,12 +62,10 @@ export function BudgetTab({ onBar }: { onBar?: (on: boolean) => void }) {
 
       {tab === 'pending' ? (
         <>
-          {overdue > 0 && <div class="notice">有 {overdue} 筆預算過了日子還沒付</div>}
           <div class="todo-list">
           <TxList
             data={d}
             txs={pending}
-            isOverdue={(t) => isOverdueBudget(t, d.settings.settleDay, now)}
             onTap={onTapPending}
             selected={multi ? new Set(selected) : undefined}
             empty="沒有未付的預算"
@@ -166,7 +162,6 @@ function BudgetDetail({ t, onClose, onPay, onRevert, onCancel }: { t: Transactio
   const when = new Date(t.occurredAt);
   const isPaid = t.budgetStatus === 'paid';
   const pay = isPaid ? d.transactions.find((x) => x.id === t.budgetPaidTxId) : undefined;
-  const overdue = !isPaid && isOverdueBudget(t, d.settings.settleDay, new Date());
   return (
     <Sheet title="預算紀錄" onClose={onClose}>
       <div class="detail-head">
@@ -179,7 +174,7 @@ function BudgetDetail({ t, onClose, onPay, onRevert, onCancel }: { t: Transactio
       <div class="kv"><span>帳戶</span><span>{accountName(d, t.accountId)}</span></div>
       <div class="kv">
         <span>狀態</span>
-        <span class={overdue ? 'overdue-text' : 'budget-color'}>{isPaid ? '已付' : overdue ? '逾期（過了日子還沒付）' : '未付'}</span>
+        <span class="budget-color">{isPaid ? '已付' : '未付'}</span>
       </div>
       {pay && <div class="kv"><span>實際付款</span><span>{money(pay.amount)}（{ymd(new Date(pay.occurredAt))}）</span></div>}
       {pay && pay.accountId !== t.accountId && <div class="kv"><span>付款帳戶</span><span>{accountName(d, pay.accountId)}</span></div>}

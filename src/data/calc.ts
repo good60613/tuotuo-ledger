@@ -440,15 +440,17 @@ export function quotaStart(data: AppData, day: Date): number {
 }
 
 /**
- * 4.1 統計用：每一天的今日額度起點（那天 0 點的 $/日）。今天以後的日子（還沒到）給 null。
- * dayKeys 是 'YYYY-MM-DD'。
+ * 4.1 統計用：每一天「可以花的額度」＝那天 0 點的 $/日 ＋ 那天 0 點後記進來的收入。
+ * （4.1.1：發薪日 0 點時錢還沒進來、起點可能是 0 或負的，要把當天收入加回去，才跟今日額度「收入往上加」一致。）
+ * 今天以後的日子（還沒到）給 null。dayKeys 是 'YYYY-MM-DD'。
  */
 export function quotaStarts(data: AppData, dayKeys: string[], now: Date = new Date()): (number | null)[] {
   const today = dayKey(now);
   return dayKeys.map((k) => {
     if (k > today) return null;
     const [y, m, d] = k.split('-').map(Number);
-    return quotaStart(data, new Date(y, m - 1, d));
+    const day = new Date(y, m - 1, d);
+    return quotaStart(data, day) + incomeAddedSince(data, day);
   });
 }
 
@@ -478,6 +480,12 @@ export function spendBuckets(
 }
 
 /** 某天 0 點之後才記進來、日期是那天的「收入－支出」（跟首頁「今日」同一套算法） */
+function incomeAddedSince(data: AppData, day: Date): number {
+  const start = startOfDay(day);
+  const fresh = { ...data, transactions: data.transactions.filter((t) => Date.parse(t.createdAt) > start.getTime()) };
+  return totals(fresh, { day: dayKey(start) }).income;
+}
+
 function netAddedSince(data: AppData, day: Date): number {
   const start = startOfDay(day);
   const fresh = { ...data, transactions: data.transactions.filter((t) => Date.parse(t.createdAt) > start.getTime()) };
