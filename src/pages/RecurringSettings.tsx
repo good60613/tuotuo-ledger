@@ -39,6 +39,8 @@ export function RecurringPanel() {
     <div class="todo-tab recurring">
     <section class="panel">
       <p class="muted small">本期合計 {money(periodTotal)}</p>
+      {/* 4.0 兩種定期的差別（扣款、預算維持分開） */}
+      <p class="muted small">扣款沒付會一期一期疊起來；預算只留一筆沒付的。</p>
       {GROUPS.map((k) => {
         const list = sorted.filter((r) => r.kind === k);
         return (
