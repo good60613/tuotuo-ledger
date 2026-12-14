@@ -1373,3 +1373,7 @@ html[data-style="glass"] .fade-y:has(.collapse-bar) {
 .app.has-overlay .pager { scale: none; filter: none; }
 .overlay.ov-entry { animation: tt-in var(--mo-push-ms) cubic-bezier(.2, .8, .3, 1); }
 @media (prefers-reduced-motion: reduce) { .app.fading .page[aria-hidden="false"], .overlay.ov-entry { animation: none; } }
+/* 4.2.2 明細頁篩選單一帳戶時的「校正」鈕；校正計算機的「＋／−」鍵 */
+.tl-tools { align-items: center; gap: 8px; }
+.calc-key.neg-key { font-size: 15px; }
+.calc-key.neg-key.on { background: var(--expense-soft); color: var(--expense); }

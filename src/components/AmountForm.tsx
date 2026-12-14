@@ -15,6 +15,8 @@ interface Props {
   initial?: number;
   /** 允許金額為 0（校正、更新市值） */
   allowZero?: boolean;
+  /** 4.2.2 允許負數（校正：信用卡、悠遊卡自動加值等可能是負的）。計算機多一顆「＋／−」鍵 */
+  allowNegative?: boolean;
   /** 其他欄位是否填好了 */
   ready?: boolean;
   /** 金額下方的補充說明，例如「差額 +30」 */
@@ -26,17 +28,21 @@ interface Props {
   onClose: () => void;
 }
 
-export function AmountForm({ title, children, initial, allowZero, ready = true, hint, quick, onSubmit, onClose }: Props) {
-  const [expr, setExpr] = useState(initial !== undefined ? numberToExpr(initial) : '');
+export function AmountForm({ title, children, initial, allowZero, allowNegative, ready = true, hint, quick, onSubmit, onClose }: Props) {
+  // 算式只存正數的部分，正負號另外記（neg），送出時才乘上去；起始金額是負的也能正確帶入
+  const [expr, setExpr] = useState(initial !== undefined ? numberToExpr(Math.abs(initial)) : '');
+  const [neg, setNeg] = useState(!!allowNegative && initial !== undefined && initial < 0);
   const value = evaluate(expr);
-  const amount = value === null ? 0 : roundAmount(value);
+  const sign = allowNegative && neg ? -1 : 1;
+  const amount = value === null ? 0 : sign * roundAmount(value);
   const pending = hasOperator(expr);
-  const valid = ready && expr !== '' && value !== null && (allowZero ? amount >= 0 : amount > 0);
+  const valid = ready && expr !== '' && value !== null && (allowNegative ? true : allowZero ? amount >= 0 : amount > 0);
 
   const ok = () => {
     if (pending) {
       const v = evaluate(expr);
       if (v === null) showToast('無法計算（不能除以 0）');
+      else if (v < 0 && allowNegative) { setExpr(numberToExpr(-v)); setNeg((n) => !n); } // 算出負數：轉成正負號
       else setExpr(numberToExpr(v));
       return;
     }
@@ -49,7 +55,7 @@ export function AmountForm({ title, children, initial, allowZero, ready = true, 
       {children}
       <div class="amount-line">
         <span class="muted">TWD</span>
-        <b>{expr === '' ? '0' : displayExpr(expr)}</b>
+        <b class={sign < 0 ? 'expense' : undefined}>{sign < 0 ? '−' : ''}{expr === '' ? '0' : displayExpr(expr)}</b>
         {quick && (
           <button class="pill-btn small amount-quick" onClick={() => setExpr(numberToExpr(Math.max(0, quick.amount)))}>
             {quick.label}
@@ -62,6 +68,8 @@ export function AmountForm({ title, children, initial, allowZero, ready = true, 
         onOk={ok}
         okLabel={pending ? '＝' : 'OK'}
         okDisabled={pending ? expr === '' : !valid}
+        onNeg={allowNegative ? () => setNeg((n) => !n) : undefined}
+        neg={sign < 0}
       />
     </Sheet>
   );

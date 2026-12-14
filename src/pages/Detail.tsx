@@ -23,6 +23,7 @@ import { prevBalances } from '../data/prevBalance';
 import { prevBalanceOn, detailCatGrid, detailDayNet } from '../features';
 import { Sheet } from '../components/Sheet';
 import { Icon } from '../components/Icon';
+import { CalibrateSheet } from './Sub';
 
 export function DetailPage() {
   const s = useAppState();
@@ -36,6 +37,9 @@ export function DetailPage() {
   const settleEnd = periodRange(period, sd).end;
   const settleText = `${settleEnd.getMonth() + 1}/${settleEnd.getDate()}`;
   const [showOpts, setShowOpts] = useState(false);
+  // 4.2.2 篩選單一帳戶時可直接校正（投資標的用「更新市值」，不在這裡）
+  const [calib, setCalib] = useState(false);
+  const calibAcc = f.accountId ? d.accounts.find((x) => x.id === f.accountId && !(x.kind === 'invest' && x.subtype === 'holding')) ?? null : null;
   const kindOf = kindLookup(d.accounts);
   // 搜尋的範圍是全部月份，不受日期膠囊限制
   const q = (f.q ?? '').trim();
@@ -141,11 +145,18 @@ export function DetailPage() {
       <Balls data={d} />
 
       <div class="tl-tools">
+        {/* 4.2.2 從首頁點帳戶進來（篩選單一帳戶）時，這裡直接校正，不用繞去設定 */}
+        {calibAcc && (
+          <button class="pill-btn small tl-calib" onClick={() => setCalib(true)}>
+            校正「{calibAcc.name}」
+          </button>
+        )}
         <button class="icon-btn" onClick={() => setShowOpts(true)} aria-label="紀錄顯示設定"><Icon name="sliders-horizontal" size={20} /></button>
       </div>
 
       <TxList data={d} txs={txs} onTap={multi ? (t) => toggle(t.id) : openTx} selected={multi ? new Set(multi) : undefined} drag={drag} prevBal={prevBalanceOn(d.settings) ? prevBalances(d) : null} daySum={detailDayNet(d.settings) ? 'net' : 'expense'} empty={q ? '找不到符合的紀錄' : '這個條件下沒有紀錄'} />
       {showOpts && <DetailOptions onClose={() => setShowOpts(false)} />}
+      {calib && calibAcc && <CalibrateSheet accountId={calibAcc.id} name={calibAcc.name} onClose={() => setCalib(false)} />}
     </PageLayout>
   );
 }

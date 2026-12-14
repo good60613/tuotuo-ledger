@@ -29,6 +29,7 @@ export function CalibrateSheet({ accountId, name, onClose }: { accountId: string
       title={`校正「${name}」`}
       initial={cur}
       allowZero
+      allowNegative
       hint={(v) => diffText(v - cur)}
       onSubmit={(v) => {
         try {
