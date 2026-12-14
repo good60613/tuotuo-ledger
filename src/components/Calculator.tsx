@@ -12,6 +12,10 @@ interface Props {
   okDisabled: boolean;
   /** 3.6 長按 OK：給了才有長按（編輯舊紀錄時不給） */
   onOkHold?: () => void;
+  /** 4.2.2 負號鍵（＋／−切換）：給了才出現在左上角空格（校正用；記帳不給） */
+  onNeg?: () => void;
+  /** 目前是負的（負號鍵亮起） */
+  neg?: boolean;
 }
 
 /**
@@ -105,14 +109,22 @@ function Key({ k, onKey }: { k: CalcKey | null; onKey: (k: CalcKey) => void }) {
   );
 }
 
-export function Calculator({ onKey, onOk, okLabel, okDisabled, onOkHold }: Props) {
+export function Calculator({ onKey, onOk, okLabel, okDisabled, onOkHold, onNeg, neg }: Props) {
   return (
     <div
       class="calc"
       data-no-swipe
       style={{ '--calc-row': `${CALC.rowHeightPx}px`, '--calc-row-short': `${CALC.shortRowHeightPx}px`, '--calc-gap': `${CALC.gapPx}px` }}
     >
-      {TOP.map((k, i) => <Key key={i} k={k} onKey={onKey} />)}
+      {TOP.map((k, i) =>
+        i === 0 && onNeg ? (
+          <button key={i} class={`calc-key op neg-key${neg ? ' on' : ''}`} onClick={onNeg} aria-label="正負號" aria-pressed={!!neg}>
+            ＋／−
+          </button>
+        ) : (
+          <Key key={i} k={k} onKey={onKey} />
+        ),
+      )}
       <OkKey label={okLabel} off={okDisabled} onOk={onOk} onHold={onOkHold} />
       {BOTTOM.map((k) => <Key key={k} k={k} onKey={onKey} />)}
     </div>
