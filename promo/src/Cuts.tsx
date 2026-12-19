@@ -67,13 +67,13 @@ const Piece: React.FC<{ p: Piece; blurs?: Blur[] }> = ({ p, blurs }) => {
 };
 
 /** 一段：依序播放各小段，外面包手機框；剩餘可用那段慢慢放大到首頁大卡片 */
-const Segment: React.FC<{ s: Seg }> = ({ s }) => {
+const Segment: React.FC<{ s: Seg; bare?: boolean }> = ({ s, bare }) => {
   const f = useCurrentFrame();
   const k = PHONE_H / (SRC_H - STATUS);
   const zoom = s.zoom ? interpolate(f, [8, 40], [1, 1.45], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic) }) : 1;
   let at = 0;
   return (
-    <AbsoluteFill style={{ background: `linear-gradient(${C.peach1}, ${C.peach2})` }}>
+    <AbsoluteFill style={{ background: bare ? 'transparent' : `linear-gradient(${C.peach1}, ${C.peach2})` }}>
       <div
         style={{
           position: 'absolute', left: (1080 - SRC_W * k) / 2, top: PHONE_TOP, width: SRC_W * k, height: PHONE_H,
@@ -100,7 +100,7 @@ const Segment: React.FC<{ s: Seg }> = ({ s }) => {
 };
 
 /** 五段接在一起（沒有片頭片尾）：各段可以用 --frames 單獨輸出 */
-export const Cuts: React.FC = () => {
+export const Cuts: React.FC<{ bare?: boolean }> = ({ bare }) => {
   let at = 0;
   return (
     <AbsoluteFill>
@@ -109,7 +109,7 @@ export const Cuts: React.FC = () => {
         at += segFrames(s);
         return (
           <Sequence key={s.name} from={from} durationInFrames={segFrames(s)}>
-            <Segment s={s} />
+            <Segment s={s} bare={bare} />
           </Sequence>
         );
       })}
