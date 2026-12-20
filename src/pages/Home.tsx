@@ -349,7 +349,7 @@ export function HomePage() {
     },
   };
 
-  /** 3.6.4／3.6.5 長按帳戶卡的環形選單：收入、支出、轉帳（拖過去或放開後點都可以） */
+  /** 3.6.4／3.6.5 長按帳戶卡的環形選單：收入、支出、轉帳（放開後點；0.4.2 起一拖卡片就收掉） */
   const openCardRing = (acc: Account, rect: DOMRect): Ring =>
     openRing({
       place: { kind: 'side', rect },
@@ -570,6 +570,8 @@ export function HomePage() {
               setState({ dragging: true });
             }}
             onHover={setHover}
+            // 0.4.2 開始拖卡片就收掉三顆球，不擋路；沒移動就放開才留著給人點
+            onDragStart={closeCardRing}
             onDrop={onDrop}
             onEnd={() => {
               // 放開了：放在球或別張卡上會在 onDrop 收掉；沒放到東西 → 球留著浮動、可以點

@@ -28,6 +28,8 @@ export interface CardDragOptions {
   onTap: (target: EventTarget | null) => void;
   onLift: () => void;
   onHover: (t: DropTarget | null) => void;
+  /** 拿起後手指開始移動（超過 shrinkAfterPx）時呼叫一次 */
+  onDragStart?: () => void;
   /** 放在有效目標上（已排除「放回原卡」） */
   onDrop: (t: DropTarget) => void;
   /** 取消或結束（不論結果都會呼叫，用來收起放置區） */
@@ -164,6 +166,7 @@ export function attachCardDrag(el: HTMLElement, opt: CardDragOptions): () => voi
     if (!ghost) return;
     if (!shrunk && Math.hypot(x - x0, y - y0) > GESTURE.shrinkAfterPx) {
       shrunk = true;
+      opt.onDragStart?.();
       ghost.style.transition = 'transform .12s ease-out, opacity .12s';
       ghost.style.transform = `scale(${GESTURE.dragScale})`;
       ghost.style.opacity = String(GESTURE.dragOpacity);

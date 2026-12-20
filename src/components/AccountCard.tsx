@@ -12,6 +12,7 @@ interface Props {
   onTap: (acc: Account, target?: EventTarget | null) => void;
   onLift: (acc: Account) => void;
   onHover: (t: DropTarget | null) => void;
+  onDragStart: () => void;
   onDrop: (acc: Account, t: DropTarget) => void;
   onEnd: () => void;
 }
@@ -28,6 +29,7 @@ export function AccountCard(p: Props) {
       onTap: (target) => latest.current.onTap(latest.current.account, target),
       onLift: () => latest.current.onLift(latest.current.account),
       onHover: (t) => latest.current.onHover(t),
+      onDragStart: () => latest.current.onDragStart(),
       onDrop: (t) => latest.current.onDrop(latest.current.account, t),
       onEnd: () => latest.current.onEnd(),
     });
