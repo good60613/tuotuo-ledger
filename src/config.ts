@@ -344,7 +344,7 @@ export const AMOUNT_FLASH = { inMs: 300, stayMs: 900, outMs: 300 } as const;
  * 帳戶卡時圓心在卡片內側邊緣往內 reachPx、上下間隔角 spreadDeg；紀錄列時左右間隔角 pointSpreadDeg；
  * 離螢幕邊至少 edgePx；手指離球邊 hitPadPx 內也算指到。放開後浮動 floatMs 沒點就用 fadeMs 慢慢淡掉。
  */
-export const RING = { ballPx: 54, radiusPx: 76, reachPx: 34, spreadDeg: 58, pointSpreadDeg: 52, edgePx: 8, hitPadPx: 10, floatMs: 5000, fadeMs: 900 } as const;
+export const RING = { ballPx: 54, radiusPx: 76, reachPx: 34, spreadDeg: 58, pointSpreadDeg: 52, edgePx: 8, hitPadPx: 10, floatMs: 5000, fadeMs: 900, dragOutMs: 220 } as const;
 
 /**
  * 3.6.3 進記帳頁時畫面中央浮出目前帳戶（3.6.4 加聚光燈）。

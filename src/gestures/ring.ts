@@ -44,6 +44,8 @@ export interface Ring {
   /** 放開了但沒選：球留著浮動，等點或淡掉 */
   float: () => void;
   close: () => void;
+  /** 淡出收起（拖卡片時用）：馬上不能點、不能當放置目標，畫面上花 RING.dragOutMs 淡掉 */
+  dismiss: () => void;
   /** 長按後手指還按著：之後的移動、放開交給選單處理（不讓畫面捲動） */
   track: (pointerId: number, onDone?: () => void) => void;
 }
@@ -86,6 +88,7 @@ export function openRing(opt: RingOptions): Ring {
   box.setAttribute('aria-hidden', 'true');
   box.style.setProperty('--ring-ball', `${RING.ballPx}px`);
   box.style.setProperty('--ring-fade', `${RING.fadeMs}ms`);
+  box.style.setProperty('--ring-out', `${RING.dragOutMs}ms`);
   const pos = ringPositions(opt.place, opt.items.length, window.innerWidth, window.innerHeight);
   const balls = opt.items.map((it, i) => {
     const b = document.createElement('div');
@@ -122,6 +125,7 @@ export function openRing(opt: RingOptions): Ring {
   };
   balls.forEach((b) => b.addEventListener('click', onBallClick));
 
+  let leaving = false;
   const ring: Ring = {
     hit: (x, y) => {
       if (closed) return null;
@@ -160,9 +164,17 @@ export function openRing(opt: RingOptions): Ring {
       clearTimeout(fadeTimer);
       clearTimeout(goneTimer);
       window.removeEventListener('pointerdown', onOutside, true);
-      box.remove();
+      if (leaving) {
+        balls.forEach((b) => b.removeAttribute('data-drop'));
+        box.classList.add('leaving');
+        setTimeout(() => box.remove(), RING.dragOutMs);
+      } else box.remove();
       if (current === ring) current = null;
       opt.onClose?.();
+    },
+    dismiss: () => {
+      leaving = true;
+      ring.close();
     },
     track: (pointerId, onDone) => {
       const stopScroll = (e: TouchEvent) => e.preventDefault();

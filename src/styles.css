@@ -652,6 +652,9 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
    3.6.6 球的顏色降一點彩度：原色混 20% 灰（--ring-sat 越小越灰），貼近 App 整體風格 */
 .ring-layer { position: fixed; inset: 0; z-index: 1001; pointer-events: none; transition: opacity var(--ring-fade, 900ms) ease; }
 .ring-layer.fading { opacity: 0; }
+/* 0.4.3 開始拖卡片：球縮小淡出 */
+.ring-layer.leaving { opacity: 0; transition: opacity var(--ring-out, 220ms) ease-out; }
+.ring-layer.leaving .ring-ball { pointer-events: none; scale: .6; transition: scale var(--ring-out, 220ms) ease-out; }
 .ring-ball { position: absolute; width: var(--ring-ball); height: var(--ring-ball); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 11px; font-weight: 700; color: var(--on-color); --rb-soft: color-mix(in srgb, var(--rb) var(--ring-sat, 80%), #8b9099); background: var(--rb-soft); border: 2px solid color-mix(in srgb, var(--rb-soft) 72%, white); box-shadow: 0 6px 16px var(--shadow-md); pointer-events: auto; animation: ring-pop .18s ease-out both; transition: transform .1s; }
 .ring-ball .icon { display: block; }
 .ring-ball.tone-income { --rb: var(--income); }
