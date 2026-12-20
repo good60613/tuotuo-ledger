@@ -1,4 +1,4 @@
-// 3.0 說明區的文章。內容照 文件/更新紀錄.md 與程式實際行為寫，名詞用畫面上的叫法。
+// 3.0 說明區的文章。內容照 工單與文件/文件/更新紀錄.md 與程式實際行為寫，名詞用畫面上的叫法。
 import type { JSX } from 'preact';
 import { FigDaily, FigDetailDrag, FigDragExpense, FigImport, FigRemaining, FigTransfer } from './figures';
 
