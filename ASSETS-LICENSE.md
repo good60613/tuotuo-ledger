@@ -10,7 +10,7 @@
 
 - `src/assets/coins/`、`src/assets/coins31/`：App 內使用的硬幣表情與場景圖
 - `素材/`：硬幣原圖
-- `icon.png`、`android/app/src/main/res/` 裡的硬幣、圖示、啟動畫面圖檔
+- `素材/icon.png`、`android/app/src/main/res/` 裡的硬幣、圖示、啟動畫面圖檔
 - `promo/` 與宣傳片相關檔案
 
 ## 可以做的事

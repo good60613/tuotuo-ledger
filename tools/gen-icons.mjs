@@ -1,12 +1,12 @@
 // 產生 src/icons.ts：只從 lucide-static 取「圖示清單」用到的圖示，加上自繪圖示。
 // 用法：node tools/gen-icons.mjs
-// 換圖示庫或增減圖示：改「工單/2.1-圖示清單.json」或下面的 EXTRA，再跑一次。不要手改 src/icons.ts。
+// 換圖示庫或增減圖示：改「封存/舊版本工單/2.1-圖示清單.json」或下面的 EXTRA，再跑一次。不要手改 src/icons.ts。
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const list = JSON.parse(readFileSync(join(root, '工單/2.1-圖示清單.json'), 'utf8'));
+const list = JSON.parse(readFileSync(join(root, '封存/舊版本工單/2.1-圖示清單.json'), 'utf8'));
 const lucideDir = join(root, 'node_modules/lucide-static/icons');
 
 /** 清單以外、介面要用的圖示（箭頭、勾、編輯…），施工時需要再加 */
