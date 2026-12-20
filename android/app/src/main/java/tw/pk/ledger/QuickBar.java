@@ -29,7 +29,7 @@ import org.json.JSONObject;
  * - 縮起來只看得到第一排數字；展開才有第二排按鈕（Android 縮起來的通知高度有限）。
  * - 顏色全部放在 res/values/notification_colors.xml（深色模式另有 values-night 一份），版面不用 ?android:attr：
  *   通知是在 App 的淺色佈景裡畫的，用系統文字色在深色通知欄會變成深灰字貼深色底。
- * - 鎖定畫面隱藏金額開啟時，鎖定畫面只顯示「拖拖記帳　已隱藏金額」，沒有任何數字。
+ * - 鎖定畫面隱藏金額開啟時，鎖定畫面只顯示「記一下　已隱藏金額」，沒有任何數字。
  */
 final class QuickBar {
     private QuickBar() {}

@@ -39,7 +39,7 @@ try {
   Set-Location $root
   $ver = (Select-String -Path 'android\app\build.gradle' -Pattern 'versionName\s+"([^"]+)"').Matches[0].Groups[1].Value
   New-Item -ItemType Directory -Force '成品\APK' | Out-Null
-  $out = Join-Path $root "成品\APK\拖拖記帳-$ver.apk"
+  $out = Join-Path $root "成品\APK\記一下-$ver.apk"
   Copy-Item 'android\app\build\outputs\apk\release\app-release.apk' $out -Force
   Write-Host "`n===== 打包完成 =====" -ForegroundColor Green
   Write-Host "APK 位置：$out"

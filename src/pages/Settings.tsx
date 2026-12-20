@@ -69,7 +69,7 @@ function CloudPanel({ cloud }: { cloud: CloudStatus }) {
       <h3>雲端備份</h3>
       {!cloud.linked ? (
         <>
-          <p class="muted small">連結 Google 雲端後，記完帳會自動備份。換手機或資料不見時，登入同一個 Google 帳號就能拿回來。<br />備份存在你自己的 Google 雲端裡的「App 專用區」，雲端硬碟裡看不到、不會誤刪，拖拖記帳也看不到你雲端裡的其他檔案。</p>
+          <p class="muted small">連結 Google 雲端後，記完帳會自動備份。換手機或資料不見時，登入同一個 Google 帳號就能拿回來。<br />備份存在你自己的 Google 雲端裡的「App 專用區」，雲端硬碟裡看不到、不會誤刪，記一下也看不到你雲端裡的其他檔案。</p>
           <div class="btn-row">
             <button class="btn" onClick={() => void tapSync()}>連結 Google 雲端</button>
           </div>
@@ -337,7 +337,7 @@ export function SettingsPage() {
             { label: '仍要匯入', value: 'force', style: 'danger' },
           ]);
           if (v === 'copy') {
-            const ok = await copyText(`拖拖記帳匯入時出現這些錯誤，請修正後重新給我完整的 .json 檔：\n${errs.join('\n')}`);
+            const ok = await copyText(`記一下匯入時出現這些錯誤，請修正後重新給我完整的 .json 檔：\n${errs.join('\n')}`);
             showToast(ok ? '已複製，貼給 AI 就好' : '複製失敗');
             return;
           }
@@ -641,7 +641,7 @@ export function SettingsPage() {
                 onChange={async (on) => {
                   // 打開時 Android 13 以上要先向使用者要通知權限；被拒絕就維持關閉並說明原因
                   if (on && !(await requestNotifPermission())) {
-                    showToast('沒有通知權限，快捷列無法顯示。要用的話，請到手機設定 → 應用程式 → 拖拖記帳 → 通知，允許通知');
+                    showToast('沒有通知權限，快捷列無法顯示。要用的話，請到手機設定 → 應用程式 → 記一下 → 通知，允許通知');
                     return;
                   }
                   setSetting({ notifBar: on });
@@ -793,7 +793,7 @@ export function SettingsPage() {
 
       {(view === 'backup' || view === 'menu') && <section class="panel" id="import-other">
         <h3>從其他軟體匯入</h3>
-        <p class="muted small">用過別的記帳 App？把它的備份檔交給你常用的 AI（ChatGPT、Gemini、Claude…），請它轉成拖拖記帳的格式。</p>
+        <p class="muted small">用過別的記帳 App？把它的備份檔交給你常用的 AI（ChatGPT、Gemini、Claude…），請它轉成記一下的格式。</p>
         <ol class="steps">
           <li>
             <span>在舊 App 匯出備份檔，選起來</span>
@@ -868,7 +868,7 @@ export function SettingsPage() {
 
       {view === 'menu' && (
         <p class="app-version muted small">
-          拖拖記帳 {appVersion}
+          記一下 Jot It {appVersion}
           <button class="link-btn whats-new" onClick={() => setSheet({ k: 'whatsNew' })}>更新了什麼？</button>
         </p>
       )}

@@ -1,4 +1,4 @@
-// 3.0 從其他軟體匯入：交給使用者自己的 AI（ChatGPT、Gemini、Claude…）轉成拖拖記帳的完整備份檔。
+// 3.0 從其他軟體匯入：交給使用者自己的 AI（ChatGPT、Gemini、Claude…）轉成記一下的完整備份檔。
 // - 這裡放：給 AI 的提示詞、格式說明（AI 看的）、匯入前的檢查、匯入前的預覽摘要。
 // - 檢查也套用在一般的「匯入備份」：自己 App 匯出的備份一定過得了；過不了的是 AI 做錯，
 //   錯誤訊息寫成可以直接貼回去給 AI 修正的句子。
@@ -9,12 +9,12 @@ import { BACKUP_FILE_VERSION } from './backup';
 import { allBalances, spendableTotal } from './calc';
 import { money } from '../format';
 
-const PROMPT_HEAD = `我要把記帳資料從舊的記帳 App 搬到「拖拖記帳」。
+const PROMPT_HEAD = `我要把記帳資料從舊的記帳 App 搬到「記一下」。
 我附上了：
 1. 舊 App 匯出的檔案
 `;
 const PROMPT_TAIL = `
-請照「格式說明」把舊資料轉成一個拖拖記帳的完整備份檔（.json），要求：
+請照「格式說明」把舊資料轉成一個記一下的完整備份檔（.json），要求：
 - 每個帳戶最後的餘額，要跟舊 App 現在顯示的餘額一樣（格式說明第 4 點有算法）
 - 舊資料裡看不懂、或不知道該怎麼對應的地方，先列出來問我，不要自己猜
 - 做好後給我可以下載的 .json 檔，並列出：每個帳戶的最後餘額、總共幾筆紀錄、最早和最晚的日期，讓我核對
@@ -23,31 +23,31 @@ const PROMPT_TAIL = `
 /** APK：分享出去的是「格式說明」「範本」兩個檔 */
 export const AI_PROMPT =
   PROMPT_HEAD +
-  `2.「拖拖記帳-格式說明.md」：拖拖記帳備份檔的格式規則
-3.「拖拖記帳-範本.json」：拖拖記帳的範本檔（裡面有我目前的分類和設定）
+  `2.「記一下-格式說明.md」：記一下備份檔的格式規則
+3.「記一下-範本.json」：記一下的範本檔（裡面有我目前的分類和設定）
 ` +
   PROMPT_TAIL;
 
 /** 3.5.1 網頁版：網頁一次下載兩個檔會被瀏覽器擋（iPhone 特別嚴），所以格式說明和範本合成一個檔 */
-export const WEB_PACK_NAME = '拖拖記帳-搬家說明.md';
+export const WEB_PACK_NAME = '記一下-搬家說明.md';
 export const AI_PROMPT_WEB =
   PROMPT_HEAD +
-  `2.「${WEB_PACK_NAME}」：前面是拖拖記帳備份檔的格式規則（下面稱「格式說明」），最後附上範本（裡面有我目前的分類和設定，就是格式說明裡講的「拖拖記帳-範本.json」）
+  `2.「${WEB_PACK_NAME}」：前面是記一下備份檔的格式規則（下面稱「格式說明」），最後附上範本（裡面有我目前的分類和設定，就是格式說明裡講的「記一下-範本.json」）
 ` +
   PROMPT_TAIL;
 
 /** 3.5.1 網頁版：格式說明＋範本合成一個檔 */
 export function webPack(doc: string, templateJson: string): string {
-  return `${doc}\n\n---\n\n# 附錄：拖拖記帳-範本.json\n\n格式說明裡講的「拖拖記帳-範本.json」就是下面這段 JSON。\n\n\`\`\`json\n${templateJson}\n\`\`\`\n`;
+  return `${doc}\n\n---\n\n# 附錄：記一下-範本.json\n\n格式說明裡講的「記一下-範本.json」就是下面這段 JSON。\n\n\`\`\`json\n${templateJson}\n\`\`\`\n`;
 }
 
 const COLOR_KEYS = CATEGORY_COLORS.map((c) => `${c.key}（${c.label}）`).join('、');
 
 /** 給 AI 看的格式說明（存成 .md 一起分享出去） */
 export function formatDoc(): string {
-  return `# 拖拖記帳 備份檔格式說明（給 AI 看）
+  return `# 記一下 備份檔格式說明（給 AI 看）
 
-把舊記帳 App 的資料轉成下面這個格式，存成一個 .json 檔。使用者會用拖拖記帳的「匯入備份」匯入，匯入前 App 會檢查格式並顯示各帳戶餘額讓使用者核對。
+把舊記帳 App 的資料轉成下面這個格式，存成一個 .json 檔。使用者會用記一下的「匯入備份」匯入，匯入前 App 會檢查格式並顯示各帳戶餘額讓使用者核對。
 
 ## 1. 外層
 
@@ -69,7 +69,7 @@ export function formatDoc(): string {
 }
 \`\`\`
 
-- 以附上的「拖拖記帳-範本.json」為底：categories、noteTags、settings 照範本保留，只需要填 accounts 和 transactions，必要時新增分類。
+- 以附上的「記一下-範本.json」為底：categories、noteTags、settings 照範本保留，只需要填 accounts 和 transactions，必要時新增分類。
 - recurring（定期）留空陣列 []。
 
 ## 2. 帳戶 accounts
@@ -109,7 +109,7 @@ export function formatDoc(): string {
 
 ## 4. 帳戶餘額怎麼算
 
-拖拖記帳不存「目前餘額」，而是用 initialBalance 加上所有紀錄算出來：
+記一下不存「目前餘額」，而是用 initialBalance 加上所有紀錄算出來：
 
 帳戶目前餘額 ＝ initialBalance ＋ 收入 － 支出 ＋ 轉入 － 轉出
 
