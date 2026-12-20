@@ -1,4 +1,4 @@
-﻿# 一鍵打包 APK（由 打包APK.bat 呼叫）：建網頁 → 同步到 Android → 簽章打包 → 複製到 APK 資料夾。
+﻿# 一鍵打包 APK（由 打包APK.bat 呼叫）：建網頁 → 同步到 Android → 簽章打包 → 複製到 成品\APK 資料夾。
 # 中文都放在這個檔（UTF-8 含 BOM），批次檔只留英文，避免 cmd 讀錯位置。
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -38,8 +38,8 @@ try {
   & .\gradlew.bat --stop | Out-Null
   Set-Location $root
   $ver = (Select-String -Path 'android\app\build.gradle' -Pattern 'versionName\s+"([^"]+)"').Matches[0].Groups[1].Value
-  New-Item -ItemType Directory -Force 'APK' | Out-Null
-  $out = Join-Path $root "APK\拖拖記帳-$ver.apk"
+  New-Item -ItemType Directory -Force '成品\APK' | Out-Null
+  $out = Join-Path $root "成品\APK\拖拖記帳-$ver.apk"
   Copy-Item 'android\app\build\outputs\apk\release\app-release.apk' $out -Force
   Write-Host "`n===== 打包完成 =====" -ForegroundColor Green
   Write-Host "APK 位置：$out"

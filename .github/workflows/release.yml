@@ -62,7 +62,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::還沒設定簽章金鑰 Secrets，請看 文件/GitHub使用說明.md"
+            echo "::error::還沒設定簽章金鑰 Secrets，請看 工單與文件/文件/GitHub使用說明.md"
             exit 1
           fi
 
