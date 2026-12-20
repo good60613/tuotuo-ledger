@@ -1,5 +1,5 @@
 // 明細頁（右一）：時間軸列出每一筆。2.2：頂部浮動小條、底部篩選膠囊列（帳戶｜日期｜分類｜類型｜🔍）
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { useAppState, setState, getState, updateData, showToast, pageIndex } from '../store';
 import { JumpBack } from '../components/JumpBack';
 import { AmountFlash } from '../components/AmountFlash';
@@ -43,6 +43,12 @@ export function DetailPage() {
   const kindOf = kindLookup(d.accounts);
   // 搜尋的範圍是全部月份，不受日期膠囊限制
   const q = (f.q ?? '').trim();
+  // 0.4.1 搜尋字一改就捲回最上面，結果從摘要下方開始排（不沿用之前捲到一半的位置）
+  useLayoutEffect(() => {
+    if (!q) return;
+    const page = document.querySelector('.page[data-page="明細"]');
+    if (page) page.scrollTop = 0;
+  }, [q]);
 
   const txs = d.transactions.filter(
     (t) =>
@@ -108,7 +114,7 @@ export function DetailPage() {
 
   return (
     <PageLayout
-      class="page-pad detail has-bar"
+      class={`page-pad detail has-bar${q ? ' searching' : ''}`}
       head={<CollapseHead expense={m.expense} income={m.income} middle={<>結算日 <b>{settleText}</b></>} />}
       fab={<Fab onClick={() => quickEntry(f.accountId)} label="快速記帳" />}
       bar={

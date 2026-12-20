@@ -318,6 +318,8 @@ export function closeDialog(v: string | null) {
 
 // 疊層畫面與手機「返回鍵」連動：開畫面時記一筆瀏覽紀錄，按返回就關掉最上層。
 export function openOverlay(o: Overlay) {
+  // 0.4.1 進記帳／編輯頁前收掉上一頁的提示條，免得蓋住計算機鍵盤
+  if (o.kind === 'entry') hideToast();
   setState((s) => ({ overlays: [...s.overlays, o] }));
   try {
     history.pushState({ overlay: state.overlays.length, jump: state.jumpBack?.id }, '');

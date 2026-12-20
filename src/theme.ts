@@ -1,6 +1,7 @@
 // 顏色清單（主題）：全 app 的顏色只存在這個檔案。
 // 三份色票：light 亮色（預設，藍綠清爽）、dark 暗色（金色夕陽）、warm 橘黃溫暖（備用，尚無切換介面）。
 // applyTheme 會把選到的色票寫成 :root 的 CSS 變數（--bg、--card…），styles.css 與元件只用 var(--名稱)。
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import type { ThemeMode, UiStyleId } from './data/types';
 
 export type { ThemeMode };
@@ -164,6 +165,10 @@ function paint(name: ThemeName) {
     document.head.appendChild(meta);
   }
   meta.setAttribute('content', p.bg);
+  // 0.4.1 APK：狀態列、導覽列的字和圖示跟著 App 的亮暗（不設的話是跟手機系統，App 暗色時會看不清楚）
+  if (Capacitor.isNativePlatform()) {
+    void SystemBars.setStyle({ style: name === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => undefined);
+  }
 }
 
 function onSystemChange() {

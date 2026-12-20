@@ -768,6 +768,9 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 .todo-list > .timeline, .todo-list > .empty-list { margin-top: auto; flex: none; }
 .detail > .timeline, .detail > .empty-list { margin-top: auto; }
 .detail .fab { margin-top: 0; }
+/* 0.4.1 搜尋中不貼底：結果接在摘要下面，＋和底部列仍留在最下面 */
+.detail.searching > .timeline, .detail.searching > .empty-list { margin-top: 8px; }
+.detail.searching .fab { margin-top: auto; }
 /* 第七批 A 段：時間軸豎線在最後一筆下面往下延伸（偽元素，不佔排版高度）；長度在 config TIMELINE */
 .timeline > .day:last-child > .tl-row:last-child > .tl-axis::after {
   content: ''; position: absolute; left: 36px; top: 100%; width: 2px; background: var(--line);
@@ -1412,3 +1415,7 @@ html[data-theme="dark"] body {
     var(--bg);
   background-attachment: fixed;
 }
+
+/* 0.4.1 拿起帳戶卡：其他帳戶整張亮起來，一眼看得出可以放哪裡（放最後面，蓋過各風格的卡片邊框） */
+body.is-dragging .app .cards .card:not(.is-source) { border: 2px solid var(--accent); box-shadow: 0 0 12px var(--glow); }
+body.is-dragging .app .cards .card.drop-hover:not(.is-source) { border-color: var(--transfer); box-shadow: 0 0 var(--fx-hover-glow) var(--glow); }
