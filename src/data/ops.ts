@@ -164,7 +164,7 @@ export function updateTransaction(data: AppData, id: string, input: TxInput): Ap
   if (!old) throw new OpError('找不到這筆紀錄');
   if (isPaidBudget(old)) return updatePaidBudget(data, old, input);
   if (old.type === 'reimburse_in') throw new OpError('報帳入帳請用「退回待報帳」處理');
-  if (old.type === 'adjust' || old.type === 'valuation') throw new OpError('調整、市值紀錄不能編輯，只能刪除後重新校正');
+  if (old.type === 'adjust' || old.type === 'valuation') throw new OpError('校正、市值紀錄不能編輯，只能刪除後重新校正');
   if (old.type === 'owed_repay') throw new OpError('這筆是還朋友的款項，要改請在待辦頁退回未還');
   validate(data, input);
   let next: Transaction;

@@ -20,7 +20,7 @@ export function SubPage({ o }: { o: SubOverlay }) {
   return <WalletSub kind={o.ball} />;
 }
 
-/** 校正視窗：輸入實際餘額 → 差額自動產生「調整」 */
+/** 校正視窗：輸入實際餘額 → 差額自動產生「校正」紀錄 */
 export function CalibrateSheet({ accountId, name, onClose }: { accountId: string; name: string; onClose: () => void }) {
   const d = useAppState().data;
   const cur = allBalances(d).get(accountId) ?? 0;
@@ -34,7 +34,7 @@ export function CalibrateSheet({ accountId, name, onClose }: { accountId: string
       onSubmit={(v) => {
         try {
           updateData((x) => calibrate(x, accountId, v));
-          showToast(v === cur ? '和帳上一致，沒有調整' : '已校正');
+          showToast(v === cur ? '和帳上一致，不用校正' : '已校正');
         } catch (e) {
           showToast(e instanceof OpError ? e.message : '校正失敗');
           return false;

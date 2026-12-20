@@ -269,9 +269,6 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 .entry-top-spacer { visibility: hidden; pointer-events: none; }
 .seg { display: flex; justify-content: center; gap: 4px; }
 .seg button { border: 0; background: var(--bg); padding: 9px 16px; border-radius: 10px; font-size: 16px; font-weight: 700; color: var(--muted); }
-.seg button.on.expense { background: var(--expense); color: var(--on-color); }
-.seg button.on.income { background: var(--income); color: var(--on-color); }
-.seg button.on.transfer { background: var(--transfer); color: var(--on-color); }
 .notice { background: var(--notice-bg); color: var(--notice-text); font-size: 13px; padding: 8px 12px; }
 
 .cat-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: 4px; padding: 8px; }
@@ -497,7 +494,6 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 .reimb-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .reimb-head .seg { flex: none; justify-content: flex-start; }
 .reimb-head .seg button { padding: 8px 14px; font-size: 15px; }
-.seg button.on.reimb { background: var(--reimb); color: var(--on-color); }
 .reimb-total { text-align: right; }
 .reimb-color { color: var(--reimb); }
 .reimb-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; }
@@ -688,8 +684,6 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 .todo { display: flex; flex-direction: column; }
 .todo-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
 .todo-tabs button { flex: 1; border: 0; background: var(--card); padding: 10px; border-radius: 12px; font-size: 16px; font-weight: 700; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; min-width: 0; }
-.todo-tabs button.on.reimb { background: var(--reimb); color: var(--on-color); }
-.todo-tabs button.on.budget { background: var(--budget); color: var(--on-color); }
 /* 定期扣款表單（3.x）：星期幾七顆擠一排、每年的月份＋幾號並排、清單上的取消資訊 */
 .recur-seg { justify-content: stretch; }
 .recur-seg button { flex: 1; min-width: 0; }
@@ -697,11 +691,8 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 .recur-ymd { display: flex; gap: 8px; }
 .recur-ymd select, .recur-ymd input { flex: 1; min-width: 0; }
 .recur-cancel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-/* 定期扣款分頁：首頁小字也用預算色（都是「先預留的錢」），這裡沿用 */
-.todo-tabs button.on.recurring { background: var(--budget); color: var(--on-color); }
 .todo-count { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--overlay-soft); font-size: 12px; line-height: 20px; }
 .todo-tab { display: flex; flex-direction: column; flex: 1; }
-.seg button.on.budget { background: var(--budget); color: var(--on-color); }
 .budget-color { color: var(--budget); }
 .btn.budget-btn { background: var(--budget); color: var(--on-color); }
 .pill-btn.budget.on { background: var(--budget); border-color: var(--budget); }
@@ -794,8 +785,6 @@ button.amt-side-row:active { transform: scale(.97); opacity: .85; }
 .owed-color, .tone-owed { color: var(--owed); }
 .btn.advance-btn { background: var(--advance); color: var(--on-color); }
 .btn.owed-btn { background: var(--owed); color: var(--on-color); }
-.seg button.on.advance, .todo-tabs button.on.advance { background: var(--advance); color: var(--on-color); }
-.seg button.on.owed, .todo-tabs button.on.owed { background: var(--owed); color: var(--on-color); }
 .tx-card.tag-advance:not(.selected) { border-color: var(--advance); }
 .tx-card.tag-owed:not(.selected) { border-color: var(--owed); }
 .tx-flag.advance { background: var(--advance); color: var(--on-color); }
@@ -1377,3 +1366,49 @@ html[data-style="glass"] .fade-y:has(.collapse-bar) {
 .tl-tools { align-items: center; gap: 8px; }
 .calc-key.neg-key { font-size: 15px; }
 .calc-key.neg-key.on { background: var(--expense-soft); color: var(--expense); }
+
+/* ---------- 分段切換鈕（參考 PK公交通）：膠囊外框、選中的白色膠囊滑過去、選中的字保留收支顏色 ----------
+   膠囊位置由 src/segPill.ts 量好寫進 --seg-*；還沒量到時（.seg-live 之前）由按鈕自己上底色。 */
+:root { --seg-pill: #fff; --seg-sh: 0 3px 10px rgba(18, 45, 90, .13); --seg-track: color-mix(in srgb, var(--text) 7%, transparent); }
+html[data-theme="dark"] { --seg-pill: #44454d; --seg-sh: 0 3px 10px rgba(0, 0, 0, .45); }
+:is(.seg, .mini-seg) { isolation: isolate; background: var(--seg-track); border-radius: 99px; padding: 4px; gap: 0; }
+.seg { width: fit-content; margin-inline: auto; }
+.seg:is(.todo-sub, .recur-seg) { width: auto; margin-inline: 0; }
+.reimb-head .seg { margin-inline: 0; }
+.todo-sub { background: var(--seg-track); border-radius: 99px; padding: 4px; }
+:is(.seg, .mini-seg, .todo-tabs) > button { border-radius: 99px; background: transparent; transition: color .2s; }
+:is(.seg, .mini-seg, .todo-tabs) > button.on { background: var(--seg-pill); box-shadow: var(--seg-sh); color: var(--text); font-weight: 700; }
+.seg > button { font-weight: 600; }
+.seg-live > button.on { background: transparent; box-shadow: none; }
+.seg-live::before {
+  content: ''; position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none;
+  width: var(--seg-w); height: var(--seg-h); translate: var(--seg-x) var(--seg-y);
+  border-radius: 99px; background: var(--seg-pill); box-shadow: var(--seg-sh);
+}
+.seg-anim::before { transition: translate .5s cubic-bezier(.34, 1.56, .64, 1), width .3s ease; }
+:is(.seg, .mini-seg):not(.todo-sub) { position: relative; }
+.todo-sub { position: relative; }
+/* 待辦底部切換列：本身是吸底的操作列（sticky），外框另外畫在 ::after */
+.todo-tabs { gap: 0; padding-inline: 20px; }
+.todo-tabs::after { content: ''; position: absolute; inset: var(--bar-gap) 16px; z-index: -2; border-radius: 99px; background: var(--seg-track); pointer-events: none; }
+.todo-tabs > button { margin-block: 3px; height: auto; }
+/* 選中的字保留各自的顏色 */
+:is(.seg, .todo-tabs) > button.on.expense { color: var(--expense); }
+:is(.seg, .todo-tabs) > button.on.income { color: var(--income); }
+:is(.seg, .todo-tabs) > button.on.transfer { color: var(--transfer); }
+:is(.seg, .todo-tabs) > button.on.reimb { color: var(--reimb); }
+:is(.seg, .todo-tabs) > button.on:is(.budget, .recurring) { color: var(--budget); }
+:is(.seg, .todo-tabs) > button.on.advance { color: var(--advance); }
+:is(.seg, .todo-tabs) > button.on.owed { color: var(--owed); }
+@media (prefers-reduced-motion: reduce) { .seg-anim::before { transition: none; } }
+
+/* ---------- 深色模式：卡片細邊改淡（淺色的 90% 白邊在深色上是一圈灰框）、光暈只留上方 ---------- */
+html[data-theme="dark"][data-style="glass"] :is(.card, .home-sum, .empty, .panel, .month-sum, .recent-card).glass,
+html[data-theme="dark"][data-style="glass"] :is(.panel, .month-sum, .recent-card) { border-color: rgba(255, 255, 255, .07); }
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(260px 220px at 10% -2%, color-mix(in srgb, var(--glow-a) 38%, transparent), transparent 70%),
+    radial-gradient(250px 220px at 95% 4%, color-mix(in srgb, var(--glow-b) 40%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}

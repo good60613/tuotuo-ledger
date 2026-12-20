@@ -13,6 +13,7 @@ import { applyCachedTheme } from './theme';
 import { applyCachedUiStyle, applyDevPreview } from './uiStyle';
 import { runSplash } from './splash';
 import { installTapFx, installEdgeFade } from './motion';
+import { installSegPill } from './segPill';
 
 // 第一個畫面前先套顏色（上次存的外觀，沒有就亮色），讀到設定後由 App 再套正確模式
 applyCachedTheme();
@@ -58,6 +59,7 @@ document.documentElement.style.setProperty('--tl-tail-detail', TIMELINE.tailDeta
 
 installClickGuard();
 installEdgeFade(GLASS.edgeFadePx); // 捲動區上下緣淡出（只在能捲的容器加 mask）
+installSegPill(); // 分段切換鈕的滑動膠囊
 installTapFx(); // 記一筆展開起點＋圖示點到時動一下（只偷看 pointerdown，不影響手勢）
 initStore();
 void installNativeBackButton();

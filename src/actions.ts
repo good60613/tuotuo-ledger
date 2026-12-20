@@ -79,7 +79,7 @@ export function openSub(kind: string) {
 }
 
 async function askDeleteSpecial(t: Transaction) {
-  const what = t.type === 'adjust' ? '這筆調整' : t.type === 'valuation' ? '這筆市值更新' : '這筆紀錄';
+  const what = t.type === 'adjust' ? '這筆校正' : t.type === 'valuation' ? '這筆市值更新' : '這筆紀錄';
   if (!(await confirmDanger(`刪除${what}？`, '這類紀錄不能直接修改，刪除後可以重新記一筆或重新校正。', '刪除'))) return;
   updateData((x) => deleteTransaction(x, t.id));
   showToast('已刪除');
