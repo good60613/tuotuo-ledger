@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 拖拖記帳桌面小工具 3×2（第七批）。上半條碼、下半金額；尺寸在 values/widget_dimens.xml，顏色在 values/widget_colors.xml -->
+<!-- 記一下桌面小工具 3×2（第七批）。上半條碼、下半金額；尺寸在 values/widget_dimens.xml，顏色在 values/widget_colors.xml -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"

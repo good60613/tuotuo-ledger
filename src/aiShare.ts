@@ -13,8 +13,8 @@ export function aiPrompt(): string {
   return Capacitor.isNativePlatform() ? AI_PROMPT : AI_PROMPT_WEB;
 }
 
-const DOC_NAME = '拖拖記帳-格式說明.md';
-const TEMPLATE_NAME = '拖拖記帳-範本.json';
+const DOC_NAME = '記一下-格式說明.md';
+const TEMPLATE_NAME = '記一下-範本.json';
 
 /** 複製文字；成功回傳 true */
 export async function copyText(text: string): Promise<boolean> {
@@ -69,7 +69,7 @@ export async function shareToAi(data: AppData, oldFiles: File[]): Promise<string
   uris.push((await Filesystem.writeFile({ path: `${dir}/${DOC_NAME}`, data: doc, directory: Directory.Cache, encoding: Encoding.UTF8, recursive: true })).uri);
   uris.push((await Filesystem.writeFile({ path: `${dir}/${TEMPLATE_NAME}`, data: tpl, directory: Directory.Cache, encoding: Encoding.UTF8, recursive: true })).uri);
   try {
-    await Share.share({ title: '搬家到拖拖記帳', text: AI_PROMPT, files: uris, dialogTitle: '交給哪個 AI？' });
+    await Share.share({ title: '搬家到記一下', text: AI_PROMPT, files: uris, dialogTitle: '交給哪個 AI？' });
   } catch {
     return null;
   }

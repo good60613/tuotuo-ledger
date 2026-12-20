@@ -49,7 +49,7 @@ public class LedgerWidgetProvider extends AppWidgetProvider {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).apply();
     }
 
-    /** 叫桌面上所有拖拖記帳小工具重畫 */
+    /** 叫桌面上所有記一下小工具重畫 */
     static void updateAll(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, LedgerWidgetProvider.class));

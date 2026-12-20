@@ -199,3 +199,15 @@ describe('連線', () => {
     expect(await fetchLatestRelease(hang, 'a/b', 30)).toBeNull();
   });
 });
+
+describe('0.4.0 版號重新開始', () => {
+  const fetchTag = (tag: string) =>
+    (async () => ({ ok: true, json: async () => ({ tag_name: tag, html_url: 'https://example.com/r' }) })) as unknown as typeof fetch;
+
+  it('舊編號的正式版（3.5.1）數字較大，但不提示更新', async () => {
+    expect((await checkLatest('0.4.0', fetchTag('v3.5.1'))).status).toBe('latest');
+  });
+  it('新編號的下一版照常提示', async () => {
+    expect((await checkLatest('0.4.0', fetchTag('v0.4.1'))).status).toBe('newer');
+  });
+});

@@ -496,7 +496,7 @@ export function HomePage() {
       head={
         <>
           <header class="home-head">
-            <div class="home-title">拖拖記帳</div>
+            <div class="home-title">記一下</div>
             {/* 3.0：還是範例資料時提醒，可以一鍵清空開始記自己的 */}
             {d.settings.sample && (
               <button class="sample-chip" onClick={() => void clearSampleAndStart()}>

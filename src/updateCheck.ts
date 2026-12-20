@@ -113,7 +113,9 @@ export async function fetchLatestRelease(
 export async function checkLatest(currentVersion: string, fetchFn: typeof fetch): Promise<CheckResult> {
   const release = await fetchLatestRelease(fetchFn);
   if (!release) return { status: 'error' };
-  return isNewer(release.version, currentVersion) ? { status: 'newer', release } : { status: 'latest', release };
+  // 只有新編號（0.x）的 app 要忽略舊編號的正式版
+  const legacy = parseVersion(currentVersion)?.[0] === 0 && (UPDATE.legacyReleases as readonly string[]).includes(release.version);
+  return !legacy && isNewer(release.version, currentVersion) ? { status: 'newer', release } : { status: 'latest', release };
 }
 
 // ===== 略過清單與上次檢查時間（localStorage；全部 try/catch，讀寫失敗當作沒有） =====

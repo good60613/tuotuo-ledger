@@ -454,6 +454,8 @@ export const TUTORIAL = { holePadPx: 6, trackMs: 60 } as const;
 export const UPDATE = {
   /** GitHub 倉庫（擁有者/名稱） */
   repo: 'good60613/tuotuo-ledger',
+  /** 2026-12-20 版號從 0.4.0 重新開始：GitHub 上舊編號的正式版數字比較大，但其實是舊版，不提示 */
+  legacyReleases: ['3.3.0', '3.5.1'],
   /** 開機自動檢查：距離上次檢查不到這麼多小時就不查 */
   minHoursBetween: 20,
   /** 連線逾時（毫秒）；逾時視為查不到，安靜略過 */

@@ -63,7 +63,7 @@ export function BlockedScreen() {
       <h2><Icon name="triangle-alert" size={22} class="blocked-icon" /> {TITLE[b.reason]}</h2>
       <p>{b.message}</p>
       <p class="blocked-safe">為了保護你的資料，<b>目前不會存任何變更</b>。</p>
-      {b.reason === 'newer' && <p>請安裝最新版的拖拖記帳，不要用舊版覆蓋，資料才不會不見。</p>}
+      {b.reason === 'newer' && <p>請安裝最新版的記一下，不要用舊版覆蓋，資料才不會不見。</p>}
 
       <div class="blocked-btns">
         <button class="btn" disabled={busy} onClick={retry}>重試</button>

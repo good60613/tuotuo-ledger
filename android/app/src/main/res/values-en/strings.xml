@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- 手機語言是英文時的名稱；其他語言顯示「記一下」 -->
+    <string name="app_name">Jot It</string>
+    <string name="title_activity_main">Jot It</string>
+    <string name="nb_public_title">Jot It</string>
+</resources>

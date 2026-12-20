@@ -1,8 +1,8 @@
-# 拖拖記帳 🪙
+# 記一下（Jot It）
 
 > **一拖就記，再也不拖拖拉拉。**
 
-拖拖記帳是一款**用「拖」的就能記帳**的 Android 記帳 App。把卡片拖到想去的地方，一筆帳就記好了。
+記一下是一款**用「拖」的就能記帳**的 Android 記帳 App。把卡片拖到想去的地方，一筆帳就記好了。
 資料全部留在你自己的手機裡，**不用註冊、不用登入、不用網路**。
 
 [![最新版本](https://img.shields.io/github/v/release/good60613/tuotuo-ledger?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=f2b705)](https://github.com/good60613/tuotuo-ledger/releases/latest)
@@ -88,7 +88,7 @@
 
 # 🛠️ 技術說明（給開發者）
 
-以下是給想在電腦上跑、改、打包拖拖記帳的人。一般使用者不用看。
+以下是給想在電腦上跑、改、打包記一下的人。一般使用者不用看。
 
 技術：Preact 10、TypeScript、Vite、Vitest；用 Capacitor 8 包成 Android App。
 

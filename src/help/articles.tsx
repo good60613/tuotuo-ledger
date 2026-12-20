@@ -6,10 +6,10 @@ export const ARTICLES: { id: string; title: string; summary: string; body: () =>
   {
     id: 'start',
     title: '快速上手',
-    summary: '拖拖記帳是什麼、最重要的三個動作',
+    summary: '記一下是什麼、最重要的三個動作',
     body: () => (
       <>
-        <p>拖拖記帳是一個「用手指拖一下就能記帳」的 App。資料都存在你的手機裡。</p>
+        <p>記一下是一個「用手指拖一下就能記帳」的 App。資料都存在你的手機裡。</p>
         <h4>最重要的三個動作</h4>
         <ol>
           <li>按住首頁的帳戶卡，拖到「支出」或「收入」放開，就會用這個帳戶記一筆。</li>
@@ -366,7 +366,7 @@ export const ARTICLES: { id: string; title: string; summary: string; body: () =>
         <h4>換手機</h4>
         <ol>
           <li>舊手機：匯出完整備份，把檔案傳到新手機。</li>
-          <li>新手機：安裝拖拖記帳，到設定的「存檔、備份」按〔匯入備份〕。</li>
+          <li>新手機：安裝記一下，到設定的「存檔、備份」按〔匯入備份〕。</li>
           <li>如果你用了 App 字體，字體檔不在備份裡，要在新手機重新下載。</li>
         </ol>
         <h4>出問題時</h4>
@@ -409,14 +409,14 @@ export const ARTICLES: { id: string; title: string; summary: string; body: () =>
     summary: '用 AI 把舊記帳 App 的資料搬進來',
     body: () => (
       <>
-        <p>用過別的記帳 App？不用重打。把它的備份檔交給你常用的 AI（ChatGPT、Gemini、Claude…），請它轉成拖拖記帳的格式。</p>
+        <p>用過別的記帳 App？不用重打。把它的備份檔交給你常用的 AI（ChatGPT、Gemini、Claude…），請它轉成記一下的格式。</p>
         <FigImport />
         <p>入口在設定的「存檔、備份」，「匯入及匯出」下面那一塊「從其他軟體匯入」。也可以在「說明與教學」按〔AI 使用說明書〕，直接複製提示詞。</p>
         <h4>步驟</h4>
         <ol>
           <li>在舊 App 匯出備份檔，回到這裡按〔選擇舊檔案〕選起來。</li>
           <li>
-            按〔交給我的 AI〕，在手機分享選單選 ChatGPT、Gemini、Claude 等。會一起附上舊檔案、「拖拖記帳-格式說明.md」、「拖拖記帳-範本.json」。
+            按〔交給我的 AI〕，在手機分享選單選 ChatGPT、Gemini、Claude 等。會一起附上舊檔案、「記一下-格式說明.md」、「記一下-範本.json」。
             <ul>
               <li>提示詞會同時自動複製。AI 那邊如果沒出現文字，就貼上。</li>
               <li>也可以按〔只複製提示詞〕自己貼。</li>
@@ -426,11 +426,11 @@ export const ARTICLES: { id: string; title: string; summary: string; body: () =>
         </ol>
         <h4>用網頁版（iPhone、電腦）</h4>
         <ol>
-          <li>按〔交給我的 AI〕：會下載一個「拖拖記帳-搬家說明.md」，提示詞也會自動複製。</li>
-          <li>打開 AI 的 App 或網站，開新對話，把「舊 App 匯出的檔案」和「拖拖記帳-搬家說明.md」一起附上，再貼上提示詞送出。</li>
+          <li>按〔交給我的 AI〕：會下載一個「記一下-搬家說明.md」，提示詞也會自動複製。</li>
+          <li>打開 AI 的 App 或網站，開新對話，把「舊 App 匯出的檔案」和「記一下-搬家說明.md」一起附上，再貼上提示詞送出。</li>
           <li>一次附好幾個檔：iPhone 在選檔畫面右上角按「選取」，逐一勾選；電腦按住 Ctrl（Mac 是 ⌘）一個一個點。</li>
           <li>iPhone 下載的檔案在「檔案」App →「下載項目」。</li>
-          <li>AI 做好 .json 檔後下載下來，回到拖拖記帳按〔匯入備份〕選它。</li>
+          <li>AI 做好 .json 檔後下載下來，回到記一下按〔匯入備份〕選它。</li>
         </ol>
         <h4>匯入前的檢查</h4>
         <ul>

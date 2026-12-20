@@ -13,7 +13,7 @@ import com.getcapacitor.annotation.PermissionCallback;
 
 /**
  * 橋接（第七批）：App 網頁端呼叫 update(json)，這裡把小工具要顯示的內容存進手機，
- * 並叫桌面上所有拖拖記帳小工具立刻重畫。內容的格式見 src/widget.ts 的 WidgetSnapshot。
+ * 並叫桌面上所有記一下小工具立刻重畫。內容的格式見 src/widget.ts 的 WidgetSnapshot。
  *
  * 2.3：
  * - updateBar：通知欄快捷列的內容（BarSnapshot），存起來後發出或收掉通知。

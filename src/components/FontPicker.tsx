@@ -63,7 +63,7 @@ export function FontPicker({ value, onPick, onClose }: { value: string | undefin
               </span>
             </span>
             <span class="font-sample" style={have[f.id] ? { fontFamily: `'${f.family}'` } : undefined}>
-              拖拖記帳 $12,345 11/21
+              記一下 $12,345 11/21
             </span>
             <span class="muted small">{f.desc}</span>
           </button>
