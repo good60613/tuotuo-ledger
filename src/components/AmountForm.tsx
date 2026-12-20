@@ -75,8 +75,8 @@ export function AmountForm({ title, children, initial, allowZero, allowNegative,
   );
 }
 
-/** 校正：輸入實際餘額，差額自動產生一筆「調整」紀錄（不算收支） */
+/** 校正：輸入實際餘額，差額自動產生一筆「校正」紀錄（不算收支） */
 export function diffText(diff: number): string {
-  if (diff === 0) return '和帳上一致，不會產生調整';
-  return `差額 ${diff > 0 ? '+' : '-'}${money(Math.abs(diff))}，會產生一筆「調整」紀錄（不算收支）`;
+  if (diff === 0) return '和帳上一致，不會產生校正紀錄';
+  return `差額 ${diff > 0 ? '+' : '-'}${money(Math.abs(diff))}，會產生一筆「校正」紀錄（不算收支）`;
 }

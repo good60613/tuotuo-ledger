@@ -6,12 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        "D:\\文檔中心\\9.AI中心\\Claude\\拖拖記帳app",
+        "D:\\文檔中心\\9.AI中心\\Claude\\01_專案\\拖拖記帳app",
         "run",
         "dev"
       ],
       "port": 5173,
-      "cwd": "D:\\文檔中心\\9.AI中心\\Claude\\拖拖記帳app"
+      "cwd": "D:\\文檔中心\\9.AI中心\\Claude\\01_專案\\拖拖記帳app"
     }
   ]
 }
