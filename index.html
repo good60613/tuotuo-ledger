@@ -54,6 +54,11 @@
         background: rgba(30, 60, 80, .2); animation: sp-shadow 900ms linear both;
       }
       html[data-sp="dark"] #splash .sp-shadow { background: rgba(0, 0, 0, .55); }
+      /* 0.4.4 新圖示：亮／暗各一張，依 data-sp 擇一顯示 */
+      #splash .sp-dark { display: none; }
+      html[data-sp="dark"] #splash .sp-dark { display: block; }
+      html[data-sp="dark"] #splash .sp-light { display: none; }
+      #splash .sp-sub { margin-top: -14px; font-size: 12px; letter-spacing: .32em; padding-left: .32em; opacity: .62; animation: sp-text 380ms ease-out 600ms both; }
       #splash .sp-text {
         font-size: 22px; font-weight: 700; letter-spacing: .14em; padding-left: .14em;
         animation: sp-text 380ms ease-out 480ms both;
@@ -80,7 +85,7 @@
       @keyframes sp-text { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
       /* 系統「減少動態效果」：不彈跳不翻轉，硬幣與字樣直接靜止顯示 */
       @media (prefers-reduced-motion: reduce) {
-        #splash .sp-coin, #splash .sp-img, #splash .sp-shadow, #splash .sp-text { animation: none; }
+        #splash .sp-coin, #splash .sp-img, #splash .sp-shadow, #splash .sp-text, #splash .sp-sub { animation: none; }
         #splash { transition-duration: 160ms; }
       }
     </style>
@@ -89,9 +94,10 @@
     <div id="splash" aria-hidden="true">
       <div class="sp-stage">
         <div class="sp-shadow"></div>
-        <div class="sp-coin"><img class="sp-img" src="/src/assets/coins/happy.png" alt="" draggable="false" /></div>
+        <div class="sp-coin"><img class="sp-img sp-light" src="/src/assets/brand/icon-light.png" alt="" draggable="false" /><img class="sp-img sp-dark" src="/src/assets/brand/icon-dark.png" alt="" draggable="false" /></div>
       </div>
       <div class="sp-text">記一下</div>
+      <div class="sp-sub">JOT IT</div>
     </div>
     <div id="app"></div>
     <script type="module" src="/src/main.tsx"></script>

@@ -2,7 +2,7 @@
 // 整條都能點（點了直接叫出 Google 登入）；右邊叉叉＝這次先不提醒。超過 CLOUD.staleDays 天沒備份換顯眼的顏色。
 import type { CloudStatus } from '../store';
 import { barState, tapSync, dismissBar } from '../cloud/sync';
-import { coinSrc } from '../coins';
+import { FACE } from '../coins';
 import { Icon } from './Icon';
 
 export function CloudBar({ cloud }: { cloud: CloudStatus }) {
@@ -14,7 +14,7 @@ export function CloudBar({ cloud }: { cloud: CloudStatus }) {
     <div class={`cloud-bar${kind === 'stale' ? ' stale' : ''}`}>
       {/* 點擊當下直接呼叫 tapSync（前面不能等別的東西，iPhone 才不會擋登入視窗） */}
       <button class="cloud-bar-main" onClick={() => void tapSync()}>
-        <img class="cloud-bar-coin" src={coinSrc(kind === 'stale' ? 'shock' : 'cry')} alt="" />
+        <img class="cloud-bar-coin" src={FACE.alert} alt="" />
         <span class="cloud-bar-text">{text}</span>
         <span class="cloud-bar-count">{cloud.pending} 筆還沒存</span>
       </button>

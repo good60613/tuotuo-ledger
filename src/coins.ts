@@ -1,6 +1,6 @@
 // 2.5 拖拖硬幣：六種表情＋原版（粉底哭哭）。首頁小語旁的圖示、桌面小工具、手機桌面 App 圖示都從這裡選。
 // 原圖放在 素材/拖拖硬幣/；這裡用的是縮小版（src/assets/coins/），Android 那邊另有 coin_*.png、ic_fg_*.png。
-import original from './assets/logo.png';
+import original from './assets/coins/default.png';
 import cry from './assets/coins/cry.png';
 import happy from './assets/coins/happy.png';
 import shock from './assets/coins/shock.png';
@@ -30,6 +30,14 @@ export const coinLabel = (id: CoinId) => (COINS.find((c) => c.id === id) ?? COIN
 
 /** 依設定決定要顯示哪一張：auto（預設）＝跟著心情 */
 export const resolveCoin = (pick: CoinPick | undefined, mood: Mood): CoinId => (!pick || pick === 'auto' ? mood : pick);
+
+// 0.4.4 新版拖拖的四張臉（小荳修訂）：預設（點點眼一橫嘴）、成功、招手、提醒。
+// 預設臉用在「原版」和一般說明；成功／招手／提醒只在對應時刻換臉，其他時候一律預設。
+import success from './assets/coins/success.png';
+import wave from './assets/coins/wave.png';
+import alert from './assets/coins/alert.png';
+export const FACE = { default: original, success, wave, alert } as const;
+export type Face = keyof typeof FACE;
 
 // 3.1 新增六張（購物、吃飯、交通、投資、撲滿、帳單），先用在統計頁日曆的打卡區。原圖：素材/拖拖硬幣/原圖/3.1新增六張.jpg
 import shop31 from './assets/coins31/shop.png';
