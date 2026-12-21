@@ -1,5 +1,5 @@
 // 2.5 拖拖硬幣：六種表情＋原版（粉底哭哭）。首頁小語旁的圖示、桌面小工具、手機桌面 App 圖示都從這裡選。
-// 原圖放在 素材/拖拖硬幣/；這裡用的是縮小版（src/assets/coins/），Android 那邊另有 coin_*.png、ic_fg_*.png。
+// 0.4.5 起這些是新畫風（小荳重繪）：原圖在 素材/記一下拖拖/2026-12-21/；src/assets/coins/ 是裁切縮小版，Android 那邊另有 coin_*.png、ic_fg_*.png。
 import original from './assets/coins/default.png';
 import cry from './assets/coins/cry.png';
 import happy from './assets/coins/happy.png';
