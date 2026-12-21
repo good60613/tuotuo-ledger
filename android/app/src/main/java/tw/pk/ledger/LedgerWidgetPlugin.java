@@ -86,7 +86,7 @@ public class LedgerWidgetPlugin extends Plugin {
     @PluginMethod
     public void setAppIcon(PluginCall call) {
         String name = call.getString("name", "original");
-        String[] all = { "original", "cry", "happy", "shock", "cool", "love", "note" };
+        String[] all = { "original", "smile", "blue", "cry", "happy", "shock", "cool", "love", "note" };
         boolean known = false;
         for (String n : all) if (n.equals(name)) known = true;
         if (!known) {

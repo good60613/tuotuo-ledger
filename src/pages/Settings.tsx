@@ -12,11 +12,18 @@ import { requestNotifPermission, isNative, setAppIcon } from '../widget';
 import { tapSync, pullFromCloud, unlink, deleteCloudBackups } from '../cloud/sync';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { COINS, coinLabel, type CoinId } from '../coins';
+import { APP_ICONS, appIconLabel, resolveAppIcon } from '../appIcons';
 import { getAppVersion } from '../appVersion';
 import { checkUpdateNow } from '../updateFlow';
 
 /** 2.5 拖拖硬幣：一排可點的硬幣（auto＝多一個「自動」＝跟著心情換）。2.6 起放在第二層彈窗裡 */
-function CoinStrip({ value, onPick, auto, note }: { value: string; onPick: (v: string) => void; auto?: boolean; note?: string }) {
+function CoinStrip({ value, onPick, auto, note, choices = COINS }: {
+  value: string;
+  onPick: (v: string) => void;
+  auto?: boolean;
+  note?: string;
+  choices?: ReadonlyArray<{ id: string; label: string; src: string }>;
+}) {
   return (
     <div class="coin-pick">
       <div class="coin-strip wrap">
@@ -25,7 +32,7 @@ function CoinStrip({ value, onPick, auto, note }: { value: string; onPick: (v: s
             自動
           </button>
         )}
-        {COINS.map((c) => (
+        {choices.map((c) => (
           <button key={c.id} class={`coin-opt${value === c.id ? ' on' : ''}`} onClick={() => onPick(c.id)} aria-label={c.label}>
             <img src={c.src} alt="" />
           </button>
@@ -237,13 +244,13 @@ export function SettingsPage() {
   /** 圖示第二層：選好就關掉回第一層 */
   const pickCoin = async (which: 'coinHome' | 'coinWidget' | 'appIcon', v: string) => {
     if (which === 'appIcon') {
-      if (v !== (d.settings.appIcon ?? 'original')) {
+      if (v !== resolveAppIcon(d.settings.appIcon)) {
         if (!(await setAppIcon(v))) {
           showToast('換圖示失敗');
           return;
         }
         setSetting({ appIcon: v });
-        showToast(`App 圖示換成「${coinLabel(v as CoinId)}」`);
+        showToast(`App 圖示換成「${appIconLabel(v)}」`);
       }
     } else {
       setSetting({ [which]: v });
@@ -545,7 +552,7 @@ export function SettingsPage() {
             {native && (
               <button class="setting-row" onClick={() => setSheet({ k: 'coin', which: 'appIcon' })}>
                 <span>手機桌面 App 圖示</span>
-                <span class="muted">{coinText(d.settings.appIcon ?? 'original')} ›</span>
+                <span class="muted">{appIconLabel(d.settings.appIcon)} ›</span>
               </button>
             )}
           </section>
@@ -884,7 +891,8 @@ export function SettingsPage() {
         >
           <CoinStrip
             auto={sheet.which !== 'appIcon'}
-            value={sheet.which === 'appIcon' ? d.settings.appIcon ?? 'original' : d.settings[sheet.which] ?? 'auto'}
+            choices={sheet.which === 'appIcon' ? APP_ICONS : COINS}
+            value={sheet.which === 'appIcon' ? resolveAppIcon(d.settings.appIcon) : d.settings[sheet.which] ?? 'auto'}
             note={sheet.which === 'appIcon' ? '有些手機換完會拿掉桌面舊圖示，請從 App 列表再拖一次。' : '「自動」＝跟著心情換。'}
             onPick={(v) => void pickCoin(sheet.which, v)}
           />
